@@ -137,13 +137,22 @@ menu "Output Types"
 config ZMK_USB
     bool "USB"
     depends on (!ZMK_SPLIT || (ZMK_SPLIT && ZMK_SPLIT_ROLE_CENTRAL))
-    select USB
-    select USB_DEVICE_STACK
-    select USB_DEVICE_HID
+    select USB if !ZMK_USB_NEXT
+    select USB_DEVICE_STACK if !ZMK_USB_NEXT
+    select USB_DEVICE_HID if !ZMK_USB_NEXT
+
+config ZMK_USB_NEXT
+    bool "USB HID on Zephyr's new USB device stack"
+    depends on ZMK_USB
+    select USB_DEVICE_STACK_NEXT
+    help
+      The USB endpoint is implemented outside this tree, by a module that
+      provides zmk_usb_*() on top of usbd (USBHS controllers such as the
+      nRF54LM20A are not supported by the legacy stack).
 
 config ZMK_USB_BOOT
     bool "USB Boot Protocol Support"
-    depends on ZMK_USB
+    depends on ZMK_USB && !ZMK_USB_NEXT
     select USB_HID_BOOT_PROTOCOL
 
 config USB_DEVICE_INITIALIZE_AT_BOOT
@@ -284,7 +293,6 @@ rsource "src/studio/Kconfig"
 
 menu "Display/LED Options"
 
-rsource "src/display/Kconfig"
 
 menuconfig ZMK_RGB_UNDERGLOW
     bool "RGB Addressable LED Underglow"
@@ -493,7 +501,7 @@ rsource "src/boot/Kconfig"
 
 menu "Initialization Priorities"
 
-if USB_DEVICE_STACK
+if USB_DEVICE_STACK || ZMK_USB_NEXT
 
 config ZMK_USB_INIT_PRIORITY
     int "USB Init Priority"
@@ -666,13 +674,6 @@ endmenu # Advanced
 
 endmenu # ZMK
 
-if SOC_FAMILY_NORDIC_NRF
-
-config NRF_SOC_VALIDATE_HEADERS_DISABLED
-    default y
-
-endif
-
 config KERNEL_BIN_NAME
     default "zmk"
 
@@ -713,8 +714,8 @@ source "subsys/logging/Kconfig.template.log_config"
 
 # This loads ZMK's internal board and shield Kconfigs
 rsource "boards/Kconfig"
-rsource "boards/shields/*/Kconfig.defconfig"
-rsource "boards/shields/*/Kconfig.shield"
+orsource "boards/shields/*/Kconfig.defconfig"
+orsource "boards/shields/*/Kconfig.shield"
 
 # This loads custom shields defconfigs (from BOARD_ROOT)
 # Duplicated from Kconfig.zephyr

@@ -1,0 +1,39 @@
+# What ZMK needs on top of Zephyr 4.5. Use together with patches/zmk.
+
+config KSCAN
+    bool "Keyboard scan driver API (removed from Zephyr, provided here)"
+
+if KSCAN
+
+config KSCAN_INIT_PRIORITY
+    int "Keyboard scan init priority"
+    default 90
+
+module = KSCAN
+module-str = kscan
+source "subsys/logging/Kconfig.template.log_config"
+
+endif
+
+if ZMK_USB_NEXT
+
+config ZMK_USB_NEXT_VID
+    hex "USB vendor ID"
+    default 0x1D50
+
+config ZMK_USB_NEXT_PID
+    hex "USB product ID"
+    default 0x615E
+
+config ZMK_USB_NEXT_MANUFACTURER
+    string "USB manufacturer string"
+    default "ZMK Project"
+
+config ZMK_USB_NEXT_MAX_POWER
+    int "bMaxPower [2 mA units]"
+    default 250
+    range 0 250
+    help
+      The nPM1300 on the XIAO may draw 500 mA from VBUS (charging included).
+
+endif

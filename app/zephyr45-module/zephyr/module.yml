@@ -1,0 +1,4 @@
+name: zmk-zephyr45
+build:
+  cmake: .
+  kconfig: Kconfig

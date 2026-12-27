@@ -24,6 +24,15 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 static uint8_t last_state_of_charge = 0;
 
+/* PMIC chargers (nPM1300) report the battery voltage on the gauge channel. */
+#if DT_HAS_CHOSEN(zmk_battery) && DT_NODE_HAS_COMPAT(DT_CHOSEN(zmk_battery), nordic_npm1300_charger)
+#define ZMK_BATTERY_VOLTAGE_CHAN SENSOR_CHAN_GAUGE_VOLTAGE
+#define ZMK_BATTERY_FETCH_CHAN SENSOR_CHAN_ALL
+#else
+#define ZMK_BATTERY_VOLTAGE_CHAN SENSOR_CHAN_VOLTAGE
+#define ZMK_BATTERY_FETCH_CHAN SENSOR_CHAN_VOLTAGE
+#endif
+
 uint8_t zmk_battery_state_of_charge(void) { return last_state_of_charge; }
 
 #if DT_HAS_CHOSEN(zmk_battery)
@@ -69,14 +78,14 @@ static int zmk_battery_update(const struct device *battery) {
         return rc;
     }
 #elif IS_ENABLED(CONFIG_ZMK_BATTERY_REPORTING_FETCH_MODE_LITHIUM_VOLTAGE)
-    rc = sensor_sample_fetch_chan(battery, SENSOR_CHAN_VOLTAGE);
+    rc = sensor_sample_fetch_chan(battery, ZMK_BATTERY_FETCH_CHAN);
     if (rc != 0) {
         LOG_DBG("Failed to fetch battery values: %d", rc);
         return rc;
     }
 
     struct sensor_value voltage;
-    rc = sensor_channel_get(battery, SENSOR_CHAN_VOLTAGE, &voltage);
+    rc = sensor_channel_get(battery, ZMK_BATTERY_VOLTAGE_CHAN, &voltage);
 
     if (rc != 0) {
         LOG_DBG("Failed to get battery voltage: %d", rc);

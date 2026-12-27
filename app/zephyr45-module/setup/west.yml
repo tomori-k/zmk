@@ -1,0 +1,37 @@
+manifest:
+  remotes:
+    - name: zephyrproject-rtos
+      url-base: https://github.com/zephyrproject-rtos
+    - name: zmkfirmware
+      url-base: https://github.com/zmkfirmware
+    - name: tomori-k
+      url-base: https://github.com/tomori-k
+  projects:
+    - name: zephyr
+      remote: zephyrproject-rtos
+      revision: v4.5.1
+      clone-depth: 1
+      import:
+        name-allowlist:
+          - cmsis
+          - cmsis_6
+          - hal_nordic
+          - picolibc
+          - segger
+          - mbedtls
+          - tf-psa-crypto
+          - mcuboot
+          - zcbor
+          - nanopb
+    - name: zmk
+      remote: tomori-k
+      revision: lea-nrf54lm20a
+    - name: zmk-studio-messages
+      revision: 6cb4c283e76209d59c45fbcb218800cd19e9339d
+      path: modules/msgs/zmk-studio-messages
+      remote: zmkfirmware
+    - name: zmk-behavior-auto-capsword
+      remote: tomori-k
+      revision: v2025.12.24
+  self:
+    path: manifest
