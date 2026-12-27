@@ -17,3 +17,6 @@ __pycache__
 
 # clangd
 app/.cache/
+
+# fingerprint-module host tests
+/app/fingerprint-module/token/host/build-*/

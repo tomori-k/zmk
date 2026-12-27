@@ -1,0 +1,24 @@
+description: |
+  Fingerprint Cards FPC2534 (AllKey Pro) fingerprint sensor on a UART.
+  The node must be a child of the UART it is connected to.
+
+compatible: "fpc,fpc2534"
+
+include: uart-device.yaml
+
+properties:
+  irq-gpios:
+    type: phandle-array
+    required: true
+    description: HOST_IRQ from the sensor (active high).
+  reset-gpios:
+    type: phandle-array
+    description: RST_N. Use (GPIO_ACTIVE_LOW | GPIO_OPEN_DRAIN).
+  wakeup-gpios:
+    type: phandle-array
+    description: |
+      SPI_CS_N, which is SYS_WU in UART mode. Use GPIO_ACTIVE_LOW; the driver keeps
+      it inactive (high). Leave out if the pin is pulled up in hardware.
+  bindings:
+    type: phandle-array
+    description: Behavior(s) pressed and released when identify reports a match.
