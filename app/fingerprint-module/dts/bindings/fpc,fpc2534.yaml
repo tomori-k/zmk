@@ -17,8 +17,12 @@ properties:
   wakeup-gpios:
     type: phandle-array
     description: |
-      SPI_CS_N, which is SYS_WU in UART mode. Use GPIO_ACTIVE_LOW; the driver keeps
-      it inactive (high). Leave out if the pin is pulled up in hardware.
+      The pin that reaches SPI_CS_N, which is SYS_WU in UART mode, with
+      GPIO_ACTIVE_LOW. The driver pulls it low for a moment before each command, to
+      wake the sensor. If SYS_WU is tied to the sensor's UART RX, name the UART's TX
+      pin here: the pulse is then a break character. Without this property the sensor
+      cannot be woken, so the driver leaves it awake (5.2 mA) when no finger is
+      enrolled.
   bindings:
     type: phandle-array
     description: Behavior(s) pressed and released when identify reports a match.

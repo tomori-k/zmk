@@ -83,6 +83,12 @@ static int cmd_stats(const struct shell *sh, size_t argc, char **argv) {
                 s.irq_count, s.rx_enable_count, s.rx_reenable, s.last_irq_to_rx_us, s.rx_bytes);
     shell_print(sh, "frames ok=%u bad=%u  match=%u no_match=%u", s.frames_ok, s.frames_bad,
                 s.matches, s.no_matches);
+    shell_print(sh, "link=%s sleep_when_idle=%s cfg_writes=%u timeouts=%u resets=%u",
+                s.link_up ? "up" : "down",
+                s.stop_mode == FPC2534_STOP_MODE_ON    ? "on"
+                : s.stop_mode == FPC2534_STOP_MODE_OFF ? "OFF (5.2 mA)"
+                                                       : "unknown",
+                s.cfg_writes, s.timeouts, s.resets);
     return 0;
 }
 

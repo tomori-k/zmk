@@ -7,8 +7,16 @@
  * and the line has been quiet for a moment. IRQ is watched with level interrupts
  * (nRF SENSE), which do not keep a GPIOTE channel running.
  *
- * Plain (unencrypted) protocol only. This driver never sends crypto keys, system
- * configuration or factory reset.
+ * The sensor itself only sleeps between commands when "stop mode for UART" is set
+ * in its system configuration (factory default: off, 5.2 mA all the time). So every
+ * start goes: boot status -> read the configuration -> set that one flag if it is
+ * missing -> list the templates. Only then is the link "up". A sleeping sensor must
+ * be woken before each command: see wake_sensor(). Every command starts a timer, and
+ * a sensor that does not answer is asked again and then reset, so a lost message
+ * never leaves it awake or the driver waiting.
+ *
+ * Plain (unencrypted) protocol only. This driver never sends crypto keys or factory
+ * reset, and changes nothing in the system configuration but the stop mode flag.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -40,6 +48,16 @@ LOG_MODULE_REGISTER(fpc2534, CONFIG_FPC2534_LOG_LEVEL);
 #define RX_TIMEOUT_US 300
 #define IDLE_OFF_MS 10
 #define TX_TIMEOUT_MS 100
+#define WAKE_LOW_US 25     /* a break is > 1 character: ~10 us at 921600 baud */
+#define WAKE_SETTLE_US 600 /* the sensor needs 500 us before the first byte */
+#define WAKE_QUIET_MS 50   /* longest wait for the sensor to finish sending */
+#define LINK_REPLY_MS 500  /* a command without an answer is retried after this */
+#define LINK_TRIES 4       /* then the sensor is reset */
+#define LINK_BOOT_MS 400   /* boot takes 150 ms; doubled after each failed reset */
+#define LINK_BOOT_MAX_MS 60000
+#define CFG_SETTLE_MS 200    /* from the answer to "set configuration" to the reset */
+#define CFG_MAX_WRITES 2     /* without seeing the flag set afterwards */
+#define FINGER_DOWN_POLLS 10 /* re-arm attempts before asking if it is still there */
 #define FPC_FRAME_HDR_SIZE 8 /* version, type, flags, payload_size (all u16) */
 
 struct fpc2534_config {
@@ -57,6 +75,16 @@ enum fpc_mode {
     MODE_ENROLL,
 };
 
+enum link_phase {
+    LINK_BOOT,     /* waiting for a status that says the sensor is ready */
+    LINK_GET_CFG,  /* waiting for the system configuration */
+    LINK_SET_CFG,  /* waiting for the answer to the new configuration */
+    LINK_CFG_DONE, /* configuration written, reset follows */
+    LINK_LIST,     /* waiting for the number of templates */
+    LINK_UP,
+    LINK_ENCRYPTED, /* the sensor only speaks the encrypted protocol: give up */
+};
+
 struct fpc2534_data {
     const struct device *dev;
     struct gpio_callback irq_cb;
@@ -71,6 +99,15 @@ struct fpc2534_data {
     struct k_work parse_work;
     struct k_work_delayable idle_work;
     struct k_work_delayable rearm_work;
+
+    struct k_work_delayable link_work; /* runs when an answer is overdue */
+    enum link_phase link;
+    uint8_t link_tries;
+    bool link_retried; /* the frame being handled answers a retry */
+    uint32_t boot_wait_ms;
+    uint16_t cfg_type;
+    uint8_t cfg_writes;
+    uint8_t finger_polls;
 
     struct k_sem tx_done;
     struct k_mutex tx_lock;
@@ -193,6 +230,53 @@ static void uart_cb(const struct device *uart, struct uart_event *evt, void *use
 
 /* ------------------------------------------------------------------ TX */
 
+/* The UART only gives its TX pin back to the GPIO while RX is off as well, so a
+ * break on that pin needs RX off. Wait until the sensor has finished sending. */
+static bool uart_quiet(const struct device *dev) {
+    struct fpc2534_data *data = dev->data;
+    const struct fpc2534_config *cfg = dev->config;
+    uint32_t seen = data->st.rx_bytes;
+    int quiet_ms = 0;
+
+    for (int i = 0; i < WAKE_QUIET_MS; i++) {
+        if (!data->rx_on && gpio_pin_get_dt(&cfg->irq) == 0) {
+            return true;
+        }
+        k_msleep(1);
+        if (gpio_pin_get_dt(&cfg->irq) == 1 || data->st.rx_bytes != seen) {
+            seen = data->st.rx_bytes;
+            quiet_ms = 0;
+        } else if (++quiet_ms == 3 && data->rx_on) {
+            uart_rx_disable(cfg->uart);
+        }
+    }
+    return false;
+}
+
+/* Pull SYS_WU low for a moment, then give the sensor time to wake up. wakeup-gpios
+ * is either a pin of its own or the UART's TX pin (SYS_WU tied to the sensor's RX):
+ * the UART is disabled between transfers, so the pulse is the break character that
+ * the datasheet asks for. */
+static void wake_sensor(const struct device *dev) {
+    struct fpc2534_data *data = dev->data;
+    const struct fpc2534_config *cfg = dev->config;
+
+    if (!cfg->wakeup.port || data->st.stop_mode == FPC2534_STOP_MODE_OFF) {
+        return;
+    }
+    /* Not known yet if it sleeps: try with a break first, then without. */
+    if (data->st.stop_mode == FPC2534_STOP_MODE_UNKNOWN && (data->link_tries & 1)) {
+        return;
+    }
+    if (!uart_quiet(dev)) {
+        return; /* it is still sending, so it is awake */
+    }
+    gpio_pin_set_dt(&cfg->wakeup, 1);
+    k_busy_wait(WAKE_LOW_US);
+    gpio_pin_set_dt(&cfg->wakeup, 0);
+    k_usleep(WAKE_SETTLE_US);
+}
+
 static int send_cmd(const struct device *dev, uint16_t cmd_id, const void *extra,
                     size_t extra_len) {
     struct fpc2534_data *data = dev->data;
@@ -216,6 +300,8 @@ static int send_cmd(const struct device *dev, uint16_t cmd_id, const void *extra
         memcpy(&data->tx_buf[FPC_FRAME_HDR_SIZE + sizeof(fpc_cmd_hdr_t)], extra, extra_len);
     }
 
+    wake_sensor(dev);
+    k_work_reschedule(&data->link_work, K_MSEC(LINK_REPLY_MS));
     k_sem_reset(&data->tx_done);
     int err = uart_tx(cfg->uart, data->tx_buf, total, SYS_FOREVER_US);
     if (err == 0 && k_sem_take(&data->tx_done, K_MSEC(TX_TIMEOUT_MS)) != 0) {
@@ -230,6 +316,176 @@ static int send_cmd(const struct device *dev, uint16_t cmd_id, const void *extra
         LOG_DBG(">>> cmd 0x%04x", cmd_id);
     }
     return err;
+}
+
+/* ------------------------------------------------------------------ link */
+
+static void link_restart(const struct device *dev) {
+    struct fpc2534_data *data = dev->data;
+    const struct fpc2534_config *cfg = dev->config;
+
+    k_work_cancel_delayable(&data->rearm_work);
+    data->link = LINK_BOOT;
+    data->link_tries = 0;
+    data->mode = MODE_IDLE;
+    data->st.ready = false;
+    data->st.last_state = 0;
+    data->st.resets++;
+    if (cfg->reset.port) {
+        gpio_pin_set_dt(&cfg->reset, 1);
+        k_msleep(10);
+        gpio_pin_set_dt(&cfg->reset, 0);
+    } else {
+        send_cmd(dev, CMD_RESET, NULL, 0);
+    }
+    data->st.stop_mode = FPC2534_STOP_MODE_UNKNOWN;
+    k_work_reschedule(&data->link_work, K_MSEC(data->boot_wait_ms));
+}
+
+static void link_get_config(const struct device *dev, uint16_t type) {
+    struct fpc2534_data *data = dev->data;
+
+    data->link = LINK_GET_CFG;
+    data->cfg_type = type;
+    send_cmd(dev, CMD_GET_SYSTEM_CONFIG, &type, sizeof(type));
+}
+
+static void link_list(const struct device *dev) {
+    struct fpc2534_data *data = dev->data;
+
+    data->link = LINK_LIST;
+    data->link_tries = 0;
+    fpc2534_request_list(dev);
+}
+
+static void link_encrypted(struct fpc2534_data *data) {
+    LOG_ERR("sensor has encryption enabled; this driver only speaks plain protocol");
+    data->link = LINK_ENCRYPTED;
+    k_work_cancel_delayable(&data->link_work);
+    k_work_cancel_delayable(&data->rearm_work);
+}
+
+static void link_work_handler(struct k_work *work) {
+    struct k_work_delayable *dwork = k_work_delayable_from_work(work);
+    struct fpc2534_data *data = CONTAINER_OF(dwork, struct fpc2534_data, link_work);
+    const struct device *dev = data->dev;
+
+    if (data->link == LINK_ENCRYPTED) {
+        return;
+    }
+    if (data->link == LINK_CFG_DONE) {
+        link_restart(dev); /* read it back after a reset */
+        return;
+    }
+
+    data->st.timeouts++;
+    if (++data->link_tries > LINK_TRIES) {
+        data->boot_wait_ms = MIN(data->boot_wait_ms * 2, LINK_BOOT_MAX_MS);
+        LOG_WRN("sensor does not answer, resetting it (next check in %u ms)", data->boot_wait_ms);
+        link_restart(dev);
+        return;
+    }
+    switch (data->link) {
+    case LINK_GET_CFG:
+    case LINK_SET_CFG: /* the answer got lost: look at what it has now */
+        link_get_config(dev, data->cfg_type);
+        break;
+    case LINK_LIST:
+        fpc2534_request_list(dev);
+        break;
+    default:
+        fpc2534_request_status(dev);
+        break;
+    }
+}
+
+static void handle_config(const struct device *dev, const uint8_t *p, size_t len) {
+    struct fpc2534_data *data = dev->data;
+    fpc_system_config_t sys;
+
+    if (data->link != LINK_GET_CFG) {
+        return;
+    }
+    if (len < sizeof(fpc_cmd_get_config_response_t)) {
+        LOG_ERR("system configuration: unexpected size %u", (unsigned)len);
+        link_list(dev);
+        return;
+    }
+    memcpy(&sys, p + offsetof(fpc_cmd_get_config_response_t, cfg), sizeof(sys));
+    if (sys.version != CFG_VERSION) {
+        LOG_ERR("system configuration: unknown version %u, left alone", sys.version);
+        link_list(dev);
+        return;
+    }
+
+    if (sys.sys_flags & CFG_SYS_FLAG_UART_IN_STOP_MODE) {
+        data->st.stop_mode = FPC2534_STOP_MODE_ON;
+        data->cfg_writes = 0;
+        LOG_INF("stop mode is on: the sensor sleeps when idle");
+        link_list(dev);
+        return;
+    }
+
+    data->st.stop_mode = FPC2534_STOP_MODE_OFF;
+    if (!((const struct fpc2534_config *)dev->config)->wakeup.port) {
+        LOG_ERR("no wakeup-gpios: stop mode left off, the sensor stays awake (5.2 mA)");
+        link_list(dev);
+        return;
+    }
+    if (data->cfg_writes >= CFG_MAX_WRITES) {
+        LOG_ERR("the sensor does not keep stop mode, it stays awake (5.2 mA)");
+        link_list(dev);
+        return;
+    }
+    LOG_INF("stop mode is off, turning it on");
+    sys.sys_flags |= CFG_SYS_FLAG_UART_IN_STOP_MODE;
+    data->cfg_writes++;
+    data->st.cfg_writes++;
+    data->link = LINK_SET_CFG;
+    send_cmd(dev, CMD_SET_SYSTEM_CONFIG, &sys, sizeof(sys));
+    data->st.stop_mode = FPC2534_STOP_MODE_UNKNOWN; /* it may sleep from now on */
+}
+
+/* A status arrived before the link is up. */
+static void link_status(const struct device *dev, const fpc_cmd_status_response_t *r) {
+    struct fpc2534_data *data = dev->data;
+    bool failed = r->event == EVENT_CMD_FAILED || r->app_fail_code != 0;
+
+    switch (data->link) {
+    case LINK_BOOT:
+        if (data->st.ready) {
+            LOG_INF("sensor ready");
+            data->link_tries = 0;
+            link_get_config(dev, FPC_SYS_CFG_TYPE_CUSTOM);
+        }
+        break;
+    case LINK_GET_CFG:
+        if (!failed) {
+            break; /* late answer to a status request */
+        }
+        if (data->cfg_type == FPC_SYS_CFG_TYPE_CUSTOM) {
+            link_get_config(dev, FPC_SYS_CFG_TYPE_DEFAULT); /* nothing stored yet */
+        } else {
+            LOG_ERR("cannot read the system configuration (%u)", r->app_fail_code);
+            link_list(dev);
+        }
+        break;
+    case LINK_SET_CFG:
+        if (failed) {
+            LOG_ERR("the sensor refused stop mode (%u)", r->app_fail_code);
+        }
+        data->cfg_type = FPC_SYS_CFG_TYPE_CUSTOM;
+        if (data->cfg_writes == 1) {
+            data->link = LINK_CFG_DONE;
+            k_work_reschedule(&data->link_work, K_MSEC(CFG_SETTLE_MS));
+        } else {
+            /* It was gone after the reset last time: check without one. */
+            link_get_config(dev, data->cfg_type);
+        }
+        break;
+    default:
+        break;
+    }
 }
 
 /* ------------------------------------------------------------------ actions */
@@ -275,7 +531,7 @@ static void rearm_work_handler(struct k_work *work) {
     struct fpc2534_data *data = CONTAINER_OF(dwork, struct fpc2534_data, rearm_work);
     uint16_t s = data->st.last_state;
 
-    if (!data->loop_enabled || data->mode == MODE_ENROLL || !data->st.ready ||
+    if (!data->loop_enabled || data->mode == MODE_ENROLL || data->link != LINK_UP ||
         data->st.templates == 0) {
         return;
     }
@@ -283,9 +539,14 @@ static void rearm_work_handler(struct k_work *work) {
         return; /* already busy */
     }
     if (s & STATE_FINGER_DOWN) {
+        if (++data->finger_polls >= FINGER_DOWN_POLLS) {
+            data->finger_polls = 0;
+            fpc2534_request_status(data->dev); /* in case "finger lost" got lost */
+        }
         k_work_reschedule(dwork, K_MSEC(CONFIG_FPC2534_REARM_DELAY_MS));
         return;
     }
+    data->finger_polls = 0;
     fpc2534_identify(data->dev);
 }
 
@@ -293,7 +554,6 @@ static void rearm_work_handler(struct k_work *work) {
 
 static void handle_status(const struct device *dev, const fpc_cmd_status_response_t *r) {
     struct fpc2534_data *data = dev->data;
-    bool was_ready = data->st.ready;
 
     data->st.last_state = r->state;
     data->st.ready = (r->state & STATE_APP_FW_READY) != 0;
@@ -305,8 +565,17 @@ static void handle_status(const struct device *dev, const fpc_cmd_status_respons
             (r->state & STATE_SECURE_INTERFACE) ? " SECURE" : "", r->app_fail_code);
 
     if (r->state & STATE_SECURE_INTERFACE) {
-        LOG_ERR("sensor has encryption enabled; this driver only speaks plain protocol");
-        data->loop_enabled = false;
+        link_encrypted(data);
+        return;
+    }
+    if (data->link != LINK_UP) {
+        link_status(dev, r);
+        return;
+    }
+    if (!data->st.ready) {
+        LOG_WRN("sensor is not ready any more");
+        data->link = LINK_BOOT;
+        k_work_reschedule(&data->link_work, K_MSEC(LINK_REPLY_MS));
         return;
     }
 
@@ -315,13 +584,9 @@ static void handle_status(const struct device *dev, const fpc_cmd_status_respons
         schedule_rearm(data, CONFIG_FPC2534_LOCKOUT_RETRY_MS, true);
     }
 
-    if (data->st.ready && !was_ready) {
-        LOG_INF("sensor ready");
-        fpc2534_request_list(dev);
-    }
-
-    if (data->mode == MODE_ENROLL && !(r->state & STATE_ENROLL) && r->event == EVENT_FINGER_LOST) {
-        /* handled when the enroll result says done; nothing here */
+    if (data->mode == MODE_ENROLL && data->link_retried && !(r->state & STATE_ENROLL)) {
+        LOG_WRN("enroll did not start, try again");
+        data->mode = MODE_IDLE;
     }
 
     if (!(r->state & (STATE_ENROLL | STATE_IDENTIFY | STATE_NAVIGATION))) {
@@ -336,8 +601,8 @@ static void handle_frame(const struct device *dev, uint16_t flags, const uint8_t
     struct fpc2534_data *data = dev->data;
 
     if (flags & FPC_FRAME_FLAG_SECURE) {
-        LOG_ERR("encrypted frame received; not supported");
         data->st.frames_bad++;
+        link_encrypted(data);
         return;
     }
     if (len < sizeof(fpc_cmd_hdr_t)) {
@@ -346,6 +611,12 @@ static void handle_frame(const struct device *dev, uint16_t flags, const uint8_t
     }
     const fpc_cmd_hdr_t *hdr = (const fpc_cmd_hdr_t *)p;
     data->st.frames_ok++;
+
+    data->link_retried = data->link_tries > 0;
+    if (data->link == LINK_UP) {
+        data->link_tries = 0;
+        k_work_cancel_delayable(&data->link_work);
+    }
 
     switch (hdr->cmd_id) {
     case CMD_STATUS:
@@ -396,8 +667,18 @@ static void handle_frame(const struct device *dev, uint16_t flags, const uint8_t
             const fpc_cmd_template_info_response_t *t = (const void *)p;
             data->st.templates = t->number_of_templates;
             LOG_INF("templates: %u", t->number_of_templates);
+            if (data->link == LINK_LIST) {
+                data->link = LINK_UP;
+                data->link_tries = 0;
+                data->boot_wait_ms = LINK_BOOT_MS;
+                k_work_cancel_delayable(&data->link_work);
+            }
             schedule_rearm(data, CONFIG_FPC2534_REARM_DELAY_MS, false);
         }
+        break;
+
+    case CMD_GET_SYSTEM_CONFIG:
+        handle_config(dev, p, len);
         break;
 
     default:
@@ -467,6 +748,9 @@ int fpc2534_enroll(const struct device *dev) {
     struct fpc2534_data *data = dev->data;
     fpc_id_type_t id = {.type = ID_TYPE_GENERATE_NEW, .id = 0};
 
+    if (data->link != LINK_UP) {
+        return -EAGAIN;
+    }
     k_work_cancel_delayable(&data->rearm_work);
     if (data->st.last_state & (STATE_IDENTIFY | STATE_NAVIGATION)) {
         send_cmd(dev, CMD_ABORT, NULL, 0);
@@ -484,6 +768,9 @@ int fpc2534_identify(const struct device *dev) {
         uint16_t tag;
     } req = {.id = {.type = ID_TYPE_ALL, .id = 0}, .tag = 1};
 
+    if (data->link != LINK_UP) {
+        return -EAGAIN;
+    }
     data->mode = MODE_IDENTIFY;
     data->st.last_state |= STATE_IDENTIFY;
     return send_cmd(dev, CMD_IDENTIFY, &req, sizeof(req));
@@ -500,16 +787,10 @@ int fpc2534_delete(const struct device *dev, uint16_t tid) {
 }
 
 int fpc2534_hw_reset(const struct device *dev) {
-    const struct fpc2534_config *cfg = dev->config;
     struct fpc2534_data *data = dev->data;
 
-    if (!cfg->reset.port) {
-        return send_cmd(dev, CMD_RESET, NULL, 0);
-    }
-    data->st.ready = false;
-    gpio_pin_set_dt(&cfg->reset, 1);
-    k_msleep(10);
-    gpio_pin_set_dt(&cfg->reset, 0);
+    data->boot_wait_ms = LINK_BOOT_MS;
+    link_restart(dev);
     return 0;
 }
 
@@ -532,6 +813,7 @@ void fpc2534_get_stats(const struct device *dev, struct fpc2534_stats *out) {
     *out = data->st;
     out->rx_on = data->rx_on;
     out->identify_loop = data->loop_enabled;
+    out->link_up = data->link == LINK_UP;
 }
 
 /* ------------------------------------------------------------------ init */
@@ -547,6 +829,8 @@ static int fpc2534_init(const struct device *dev) {
     k_work_init(&data->parse_work, parse_work_handler);
     k_work_init_delayable(&data->idle_work, idle_work_handler);
     k_work_init_delayable(&data->rearm_work, rearm_work_handler);
+    k_work_init_delayable(&data->link_work, link_work_handler);
+    data->boot_wait_ms = LINK_BOOT_MS;
     k_sem_init(&data->tx_done, 0, 1);
     k_mutex_init(&data->tx_lock);
 
@@ -577,6 +861,7 @@ static int fpc2534_init(const struct device *dev) {
         k_busy_wait(10000);
         gpio_pin_set_dt(&cfg->reset, 0); /* release; sensor sends status when ready */
     }
+    k_work_reschedule(&data->link_work, K_MSEC(LINK_BOOT_MS));
     return 0;
 }
 
