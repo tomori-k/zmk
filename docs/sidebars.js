@@ -108,6 +108,8 @@ module.exports = {
             "keymaps/input-processors/code-mapper",
             "keymaps/input-processors/temp-layer",
             "keymaps/input-processors/behaviors",
+            "keymaps/input-processors/rotate",
+            "keymaps/input-processors/rate-limit",
           ],
         },
       ],

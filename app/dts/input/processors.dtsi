@@ -9,3 +9,5 @@
 #include <input/processors/transform.dtsi>
 #include <input/processors/temp_layer.dtsi>
 #include <input/processors/behaviors.dtsi>
+#include <input/processors/rotate.dtsi>
+#include <input/processors/rate_limit.dtsi>
