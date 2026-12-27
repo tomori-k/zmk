@@ -66,7 +66,9 @@ static int load_cb(const char *key, size_t len, settings_read_cb read_cb, void *
     return 1;
 }
 
-static void full_key(const char *name, char *out, size_t cap) { snprintf(out, cap, "tok/%s", name); }
+static void full_key(const char *name, char *out, size_t cap) {
+    snprintf(out, cap, "tok/%s", name);
+}
 
 int tok_store_read(const char *name, void *buf, size_t cap) {
     char key[40];

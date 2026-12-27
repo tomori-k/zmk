@@ -40,5 +40,5 @@ struct piv_stats {
 void piv_get_stats(struct piv_stats *out);
 
 /* One APDU in, response (data + SW1 SW2) out. Returns false only on internal error. */
-bool piv_handle_apdu(const uint8_t *apdu, size_t apdu_len, uint8_t *response,
-                     size_t *response_len, size_t response_cap);
+bool piv_handle_apdu(const uint8_t *apdu, size_t apdu_len, uint8_t *response, size_t *response_len,
+                     size_t response_cap);

@@ -30,7 +30,8 @@ static void on_usr1(int sig) {
 static int read_full(int fd, uint8_t *b, size_t n) {
     while (n) {
         ssize_t k = read(fd, b, n);
-        if (k <= 0) return -1;
+        if (k <= 0)
+            return -1;
         b += k;
         n -= (size_t)k;
     }
@@ -39,8 +40,10 @@ static int read_full(int fd, uint8_t *b, size_t n) {
 
 static int send_msg(int fd, const uint8_t *b, size_t n) {
     uint8_t h[2] = {(uint8_t)(n >> 8), (uint8_t)n};
-    if (write(fd, h, 2) != 2) return -1;
-    if (n && write(fd, b, n) != (ssize_t)n) return -1;
+    if (write(fd, h, 2) != 2)
+        return -1;
+    if (n && write(fd, b, n) != (ssize_t)n)
+        return -1;
     return 0;
 }
 
@@ -59,11 +62,13 @@ int main(int argc, char **argv) {
     fflush(stdout);
 
     struct addrinfo hints = {.ai_socktype = SOCK_STREAM}, *ai;
-    if (getaddrinfo(host, port, &hints, &ai)) return 1;
+    if (getaddrinfo(host, port, &hints, &ai))
+        return 1;
     int fd = -1;
     for (int tries = 0; tries < 50; tries++) {
         fd = socket(ai->ai_family, SOCK_STREAM, 0);
-        if (connect(fd, ai->ai_addr, ai->ai_addrlen) == 0) break;
+        if (connect(fd, ai->ai_addr, ai->ai_addrlen) == 0)
+            break;
         close(fd);
         fd = -1;
         usleep(200000);
@@ -75,9 +80,11 @@ int main(int argc, char **argv) {
     static uint8_t in[70000], out[4096];
     for (;;) {
         uint8_t h[2];
-        if (read_full(fd, h, 2)) break;
+        if (read_full(fd, h, 2))
+            break;
         size_t n = ((size_t)h[0] << 8) | h[1];
-        if (read_full(fd, in, n)) break;
+        if (read_full(fd, in, n))
+            break;
         if (presence) {
             const char *pin = getenv("TOK_TEST_PIN") ? getenv("TOK_TEST_PIN") : "123456";
             presence = 0;

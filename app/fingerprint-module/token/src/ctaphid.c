@@ -76,7 +76,8 @@ static void send_msg(uint32_t cid, uint8_t cmd, const uint8_t *data, size_t len)
     r[5] = (uint8_t)(len >> 8);
     r[6] = (uint8_t)len;
     size_t n = len < 57 ? len : 57;
-    if (n) memcpy(r + 7, data, n);
+    if (n)
+        memcpy(r + 7, data, n);
     off = n;
     send_report(r);
     while (off < len) {
@@ -101,7 +102,8 @@ void ctaphid_init(ctaphid_send_fn send) {
 bool ctap_waiting_for_user(void) { return waiting_user; }
 
 bool ctaphid_check_cancel(const uint8_t report[CTAPHID_REPORT_SIZE]) {
-    if (!busy) return false;
+    if (!busy)
+        return false;
     if (report[4] == CMD_CANCEL && rd32(report) == busy_cid) {
         cancelled = true;
         return true;
@@ -116,7 +118,8 @@ bool ctaphid_keepalive(void *ctx) {
     (void)ctx;
     static uint32_t last;
     waiting_user = true;
-    if (cancelled) return false;
+    if (cancelled)
+        return false;
     uint32_t now = tok_now_ms();
     if (now - last >= 90) {
         last = now;
@@ -138,13 +141,14 @@ static void process(uint32_t cid, uint8_t cmd, const uint8_t *data, size_t len) 
         uint32_t newcid = cid;
         if (cid == BROADCAST) {
             newcid = next_cid++;
-            if (next_cid == BROADCAST || next_cid == 0) next_cid = 1;
+            if (next_cid == BROADCAST || next_cid == 0)
+                next_cid = 1;
         }
         wr32(resp + 8, newcid);
-        resp[12] = 2;  /* CTAPHID protocol version */
-        resp[13] = 0;  /* device version major */
-        resp[14] = 1;  /* minor */
-        resp[15] = 0;  /* build */
+        resp[12] = 2; /* CTAPHID protocol version */
+        resp[13] = 0; /* device version major */
+        resp[14] = 1; /* minor */
+        resp[15] = 0; /* build */
         resp[16] = CAP_WINK | CAP_CBOR | CAP_NMSG;
         send_msg(cid, CMD_INIT, resp, sizeof(resp));
         return;
@@ -215,11 +219,13 @@ void ctaphid_handle_report(const uint8_t r[CTAPHID_REPORT_SIZE]) {
         rx_seq = 0;
         rx_last_ms = now;
         rx_active = rx_got < rx_len;
-        if (!rx_active) process(cid, cmd, rx_buf, rx_len);
+        if (!rx_active)
+            process(cid, cmd, rx_buf, rx_len);
         return;
     }
     /* continuation packet */
-    if (!rx_active || cid != rx_cid) return; /* spurious: ignore */
+    if (!rx_active || cid != rx_cid)
+        return; /* spurious: ignore */
     if (r[4] != rx_seq) {
         rx_active = false;
         send_error(cid, ERR_INVALID_SEQ);

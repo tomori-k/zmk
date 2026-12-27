@@ -297,10 +297,9 @@ SHELL_STATIC_SUBCMD_SET_CREATE(
     SHELL_CMD_ARG(leave, NULL, "go back to flash (new identity): leave yes", cmd_se_leave, 2, 0),
     SHELL_SUBCMD_SET_END);
 
-SHELL_STATIC_SUBCMD_SET_CREATE(tok_cmds,
-                               SHELL_CMD(status, NULL, "PIV/FIDO status", cmd_status),
+SHELL_STATIC_SUBCMD_SET_CREATE(tok_cmds, SHELL_CMD(status, NULL, "PIV/FIDO status", cmd_status),
                                SHELL_CMD(regen, NULL, "new PIV keys and certificates", cmd_regen),
-                               SHELL_CMD(fido-wipe, NULL, "erase all FIDO2 credentials",
+                               SHELL_CMD(fido - wipe, NULL, "erase all FIDO2 credentials",
                                          cmd_fido_wipe),
                                SHELL_CMD(se, &se_cmds, "optional ATECC608 secure element", NULL),
                                SHELL_CMD(bootloader, NULL, "reboot into the UF2 bootloader",

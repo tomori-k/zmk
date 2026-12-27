@@ -24,7 +24,8 @@ static const char *store_dir(void) {
 static void path_for(const char *name, char *out, size_t cap) {
     char flat[64];
     size_t i;
-    for (i = 0; name[i] && i < sizeof(flat) - 1; i++) flat[i] = name[i] == '/' ? '_' : name[i];
+    for (i = 0; name[i] && i < sizeof(flat) - 1; i++)
+        flat[i] = name[i] == '/' ? '_' : name[i];
     flat[i] = 0;
     mkdir(store_dir(), 0700);
     snprintf(out, cap, "%s/%s", store_dir(), flat);
@@ -34,7 +35,8 @@ int tok_rng(void *ctx, unsigned char *out, size_t len) {
     (void)ctx;
     while (len) {
         ssize_t n = getrandom(out, len, 0);
-        if (n < 0) return -1;
+        if (n < 0)
+            return -1;
         out += n;
         len -= (size_t)n;
     }
@@ -47,7 +49,8 @@ uint32_t tok_now_ms(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     uint64_t now = (uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u;
-    if (!start) start = now - 1;
+    if (!start)
+        start = now - 1;
     return (uint32_t)(now - start);
 }
 
@@ -62,7 +65,8 @@ int tok_store_read(const char *name, void *buf, size_t cap) {
     char p[256];
     path_for(name, p, sizeof(p));
     FILE *f = fopen(p, "rb");
-    if (!f) return 0;
+    if (!f)
+        return 0;
     fseek(f, 0, SEEK_END);
     long n = ftell(f);
     fseek(f, 0, SEEK_SET);
@@ -70,7 +74,8 @@ int tok_store_read(const char *name, void *buf, size_t cap) {
         fclose(f);
         return -1;
     }
-    if ((size_t)n <= cap && fread(buf, 1, (size_t)n, f) != (size_t)n) n = -1;
+    if ((size_t)n <= cap && fread(buf, 1, (size_t)n, f) != (size_t)n)
+        n = -1;
     fclose(f);
     return (int)n;
 }
@@ -79,7 +84,8 @@ int tok_store_write(const char *name, const void *buf, size_t len) {
     char p[256];
     path_for(name, p, sizeof(p));
     FILE *f = fopen(p, "wb");
-    if (!f) return -1;
+    if (!f)
+        return -1;
     size_t w = fwrite(buf, 1, len, f);
     fclose(f);
     return w == len ? 0 : -1;
@@ -88,12 +94,14 @@ int tok_store_write(const char *name, const void *buf, size_t len) {
 int tok_store_delete(const char *name) {
     char p[256];
     path_for(name, p, sizeof(p));
-    if (unlink(p) && errno != ENOENT) return -1;
+    if (unlink(p) && errno != ENOENT)
+        return -1;
     return 0;
 }
 
 void tok_log(const char *fmt, ...) {
-    if (getenv("TOK_QUIET")) return;
+    if (getenv("TOK_QUIET"))
+        return;
     va_list ap;
     va_start(ap, fmt);
     fprintf(stderr, "[tok] ");
@@ -103,9 +111,11 @@ void tok_log(const char *fmt, ...) {
 }
 
 void tok_hexdump(const char *label, const uint8_t *buf, size_t len) {
-    if (getenv("TOK_QUIET")) return;
+    if (getenv("TOK_QUIET"))
+        return;
     fprintf(stderr, "[tok] %s (%zu):", label, len);
-    for (size_t i = 0; i < len; i++) fprintf(stderr, " %02x", buf[i]);
+    for (size_t i = 0; i < len; i++)
+        fprintf(stderr, " %02x", buf[i]);
     fprintf(stderr, "\n");
 }
 
@@ -114,12 +124,15 @@ int tok_uv_wait(uint32_t timeout_ms, bool (*keepalive)(void *ctx), void *ctx) {
     if (mode && strcmp(mode, "deny") == 0) {
         uint32_t start = tok_now_ms();
         while (tok_now_ms() - start < timeout_ms) {
-            if (keepalive && !keepalive(ctx)) return -2;
+            if (keepalive && !keepalive(ctx))
+                return -2;
             usleep(100000);
         }
         return -1;
     }
-    if (mode && strcmp(mode, "none") == 0) return -3;
-    if (keepalive) keepalive(ctx); /* exercise the keepalive path once */
+    if (mode && strcmp(mode, "none") == 0)
+        return -3;
+    if (keepalive)
+        keepalive(ctx); /* exercise the keepalive path once */
     return 0;
 }

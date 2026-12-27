@@ -10,12 +10,13 @@ PIV 部分は [OpenHanko](https://github.com/openhanko/openhanko-firmware)（MIT
 
 ## 指紋が一致したときの動き
 
-| 状態 | 動き |
-|---|---|
-| FIDO2 の要求が指を待っている | その要求に答える（PIN は打たない） |
-| それ以外 | **ランダムな数字 6 桁 + Enter を打ち、その 6 桁だけを今回の PIN として受け付ける**（ワンタイムコード。macOS 26.2 は空 PIN を受け付けなかったため） |
+| 状態                         | 動き                                                                                                                                               |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FIDO2 の要求が指を待っている | その要求に答える（PIN は打たない）                                                                                                                 |
+| それ以外                     | **ランダムな数字 6 桁 + Enter を打ち、その 6 桁だけを今回の PIN として受け付ける**（ワンタイムコード。macOS 26.2 は空 PIN を受け付けなかったため） |
 
 macOS の `pivtoken` は PIN が入力されるまでカードに何も送ってこないので（OpenHanko の実測）、「指 → PIN 自動入力 → VERIFY → 署名」の順になります。カードが受け付けるのは、直前の一致のときに打った 6 桁だけです。
+
 - 最初の VERIFY は一致から 10 秒以内。そこから 15 秒間のセッションで 9A の署名 1 回、9D の ECDH は何回でも。
 - セッション中は同じ 6 桁の VERIFY を何回でも受け付けます（macOS 26.2 はロック解除 1 回で VERIFY を 3 回送ってくる）。延長はしません。
 - 違う数字は拒否しますが、セッションは閉じません。
@@ -25,21 +26,21 @@ macOS の `pivtoken` は PIN が入力されるまでカードに何も送って
 
 ## 実機の結果（2026-12-20、macOS 26.2、d5774c4 debug 版）
 
-| 項目 | 結果 |
-|---|---|
-| カードとして認識・`sc_auth` ペアリング | OK（ペアリング画面は空 PIN を受け付けない → 6 桁を採用） |
-| `sudo -k && sudo -v` | OK（指 1 回で VERIFY 1・署名 1） |
-| ロック画面 | 指で解除 OK。指なしの手打ち（123456）は拒否 |
-| FIDO2（Safari / webauthn.io） | 登録・認証 OK、操作ごとに指 1 回 |
-| `tok bootloader` | OK（UF2 ドライブが出る。ペアリングは保持） |
-| 未確認 | Mac 再起動後のログイン画面（FileVault）、`fp_token.uf2`（通常版）、15 秒制限の実機確認 |
+| 項目                                   | 結果                                                                                   |
+| -------------------------------------- | -------------------------------------------------------------------------------------- |
+| カードとして認識・`sc_auth` ペアリング | OK（ペアリング画面は空 PIN を受け付けない → 6 桁を採用）                               |
+| `sudo -k && sudo -v`                   | OK（指 1 回で VERIFY 1・署名 1）                                                       |
+| ロック画面                             | 指で解除 OK。指なしの手打ち（123456）は拒否                                            |
+| FIDO2（Safari / webauthn.io）          | 登録・認証 OK、操作ごとに指 1 回                                                       |
+| `tok bootloader`                       | OK（UF2 ドライブが出る。ペアリングは保持）                                             |
+| 未確認                                 | Mac 再起動後のログイン画面（FileVault）、`fp_token.uf2`（通常版）、15 秒制限の実機確認 |
 
 ## ファームウェア
 
-| ファイル | 内容 |
-|---|---|
+| ファイル             | 内容                                                              |
+| -------------------- | ----------------------------------------------------------------- |
 | `fp_token_debug.uf2` | USB シリアルにログとシェル（`tok ...` と `fp ...`）。最初はこちら |
-| `fp_token.uf2` | ログ・シェルなし |
+| `fp_token.uf2`       | ログ・シェルなし                                                  |
 
 指紋のテンプレートはセンサー側に保存されているので、書き換えても登録し直す必要はありません。
 
@@ -74,14 +75,14 @@ YubiKey があれば、先に同じ手順を YubiKey で通しておくと「Mac
 
 ### シェルコマンド（debug 版）
 
-| コマンド | 動作 |
-|---|---|
-| `tok status` | 準備状態、識別名、指の登録有無、PIV のカウンタ（VERIFY 回数、最後の PIN 桁数、署名、ECDH、拒否） |
-| `tok regen` | PIV の鍵と証明書を作り直す（Mac は再ペアリングが必要） |
-| `tok fido-wipe` | FIDO2 のクレデンシャルを全部消す |
-| `tok se ...` | 鍵の保存先（ATECC608）の状態と切り替え |
-| `tok bootloader` | UF2 ブートローダーで再起動（リセット 2 回押しの代わり） |
-| `fp ...` | 指紋センサー（登録・照合など、従来どおり） |
+| コマンド         | 動作                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `tok status`     | 準備状態、識別名、指の登録有無、PIV のカウンタ（VERIFY 回数、最後の PIN 桁数、署名、ECDH、拒否） |
+| `tok regen`      | PIV の鍵と証明書を作り直す（Mac は再ペアリングが必要）                                           |
+| `tok fido-wipe`  | FIDO2 のクレデンシャルを全部消す                                                                 |
+| `tok se ...`     | 鍵の保存先（ATECC608）の状態と切り替え                                                           |
+| `tok bootloader` | UF2 ブートローダーで再起動（リセット 2 回押しの代わり）                                          |
+| `fp ...`         | 指紋センサー（登録・照合など、従来どおり）                                                       |
 
 ## 既知の制限
 
@@ -111,15 +112,15 @@ qemu-system-arm -machine mps2-an386 -cpu cortex-m4 -nographic -kernel build/ttes
 
 ## ファイル
 
-| パス | 内容 |
-|---|---|
-| `include/tok/port.h` | プラットフォーム依存部（乱数・時刻・保存・ログ・指紋待ち） |
-| `include/tok/keystore.h`, `src/keystore.c` | 鍵スロットと保存先の選択 |
-| `src/keystore_sw.c` | フラッシュに置く場合 |
-| `src/keystore_se.c`, `src/atecc608.c` | ATECC608 に置く場合 |
-| `include/tok/crypto.h`, `src/crypto_psa.c` | 暗号（ファームウェアは PSA。`crypto_mbedtls.c` は PC の試験用） |
-| `src/piv.c` | PIV アプレット（OpenHanko から移植） |
-| `src/ctaphid.c`, `src/ctap2.c`, `src/cbor.c` | FIDO2 |
-| `host/` | Linux 用の試験ハーネス（仮想カード、libfido2 テスト） |
-| `../drivers/token/` | Zephyr 側：CCID クラス、FIDO HID、指紋とのつなぎ、シェル |
-| `zmk-config/boards/shields/fp_token/`（[fpc2534-zmk-test](https://github.com/tomori-k/fpc2534-zmk-test)） | シールド |
+| パス                                                                                                      | 内容                                                            |
+| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `include/tok/port.h`                                                                                      | プラットフォーム依存部（乱数・時刻・保存・ログ・指紋待ち）      |
+| `include/tok/keystore.h`, `src/keystore.c`                                                                | 鍵スロットと保存先の選択                                        |
+| `src/keystore_sw.c`                                                                                       | フラッシュに置く場合                                            |
+| `src/keystore_se.c`, `src/atecc608.c`                                                                     | ATECC608 に置く場合                                             |
+| `include/tok/crypto.h`, `src/crypto_psa.c`                                                                | 暗号（ファームウェアは PSA。`crypto_mbedtls.c` は PC の試験用） |
+| `src/piv.c`                                                                                               | PIV アプレット（OpenHanko から移植）                            |
+| `src/ctaphid.c`, `src/ctap2.c`, `src/cbor.c`                                                              | FIDO2                                                           |
+| `host/`                                                                                                   | Linux 用の試験ハーネス（仮想カード、libfido2 テスト）           |
+| `../drivers/token/`                                                                                       | Zephyr 側：CCID クラス、FIDO HID、指紋とのつなぎ、シェル        |
+| `zmk-config/boards/shields/fp_token/`（[fpc2534-zmk-test](https://github.com/tomori-k/fpc2534-zmk-test)） | シールド                                                        |

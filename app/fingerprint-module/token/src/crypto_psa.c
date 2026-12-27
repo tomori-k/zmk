@@ -14,11 +14,16 @@ static int hash1(psa_algorithm_t alg, const uint8_t *a, size_t alen, const uint8
     psa_hash_operation_t op = PSA_HASH_OPERATION_INIT;
     size_t n = 0;
     psa_status_t st = ready();
-    if (!st) st = psa_hash_setup(&op, alg);
-    if (!st) st = psa_hash_update(&op, a, alen);
-    if (!st && blen) st = psa_hash_update(&op, b, blen);
-    if (!st) st = psa_hash_finish(&op, out, out_len, &n);
-    if (st) psa_hash_abort(&op);
+    if (!st)
+        st = psa_hash_setup(&op, alg);
+    if (!st)
+        st = psa_hash_update(&op, a, alen);
+    if (!st && blen)
+        st = psa_hash_update(&op, b, blen);
+    if (!st)
+        st = psa_hash_finish(&op, out, out_len, &n);
+    if (st)
+        psa_hash_abort(&op);
     return st ? (int)st : (n == out_len ? 0 : -1);
 }
 
@@ -38,8 +43,10 @@ int tc_hmac_sha256(const uint8_t key[32], const uint8_t *msg, size_t len, uint8_
     psa_set_key_algorithm(&at, PSA_ALG_HMAC(PSA_ALG_SHA_256));
     psa_set_key_usage_flags(&at, PSA_KEY_USAGE_SIGN_MESSAGE);
     psa_status_t st = ready();
-    if (!st) st = psa_import_key(&at, key, 32, &id);
-    if (!st) st = psa_mac_compute(id, PSA_ALG_HMAC(PSA_ALG_SHA_256), msg, len, out, 32, &n);
+    if (!st)
+        st = psa_import_key(&at, key, 32, &id);
+    if (!st)
+        st = psa_mac_compute(id, PSA_ALG_HMAC(PSA_ALG_SHA_256), msg, len, out, 32, &n);
     psa_destroy_key(id);
     return st ? (int)st : (n == 32 ? 0 : -1);
 }
@@ -63,8 +70,10 @@ int tc_p256_generate(uint8_t d[32]) {
     psa_set_key_bits(&at, 256);
     psa_set_key_usage_flags(&at, PSA_KEY_USAGE_EXPORT);
     psa_status_t st = ready();
-    if (!st) st = psa_generate_key(&at, &id);
-    if (!st) st = psa_export_key(id, d, 32, &n);
+    if (!st)
+        st = psa_generate_key(&at, &id);
+    if (!st)
+        st = psa_export_key(id, d, 32, &n);
     psa_destroy_key(id);
     return st ? (int)st : (n == 32 ? 0 : -1);
 }
@@ -73,7 +82,8 @@ int tc_p256_pubkey(const uint8_t d[32], uint8_t pub[65]) {
     psa_key_id_t id = 0;
     size_t n = 0;
     psa_status_t st = import_p256(d, PSA_ALG_NONE, PSA_KEY_USAGE_EXPORT, &id);
-    if (!st) st = psa_export_public_key(id, pub, 65, &n);
+    if (!st)
+        st = psa_export_public_key(id, pub, 65, &n);
     psa_destroy_key(id);
     return st ? (int)st : (n == 65 ? 0 : -1);
 }
@@ -83,7 +93,8 @@ int tc_p256_sign(const uint8_t d[32], const uint8_t hash[32], uint8_t rs[64]) {
     psa_key_id_t id = 0;
     size_t n = 0;
     psa_status_t st = import_p256(d, alg, PSA_KEY_USAGE_SIGN_HASH, &id);
-    if (!st) st = psa_sign_hash(id, alg, hash, 32, rs, 64, &n);
+    if (!st)
+        st = psa_sign_hash(id, alg, hash, 32, rs, 64, &n);
     psa_destroy_key(id);
     return st ? (int)st : (n == 64 ? 0 : -1);
 }
@@ -93,12 +104,14 @@ int tc_p256_ecdh(const uint8_t d[32], const uint8_t *peer, size_t peer_len, uint
     size_t n = 0;
     psa_status_t st = import_p256(d, PSA_ALG_ECDH, PSA_KEY_USAGE_DERIVE, &id);
     /* The peer point is validated (on the curve) by the import inside. */
-    if (!st) st = psa_raw_key_agreement(PSA_ALG_ECDH, id, peer, peer_len, secret, 32, &n);
+    if (!st)
+        st = psa_raw_key_agreement(PSA_ALG_ECDH, id, peer, peer_len, secret, 32, &n);
     psa_destroy_key(id);
     return st ? (int)st : (n == 32 ? 0 : -1);
 }
 
 void tc_wipe(void *p, size_t len) {
     volatile uint8_t *v = p;
-    while (len--) *v++ = 0;
+    while (len--)
+        *v++ = 0;
 }

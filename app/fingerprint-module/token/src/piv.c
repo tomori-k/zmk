@@ -48,19 +48,18 @@ static const uint8_t DISCOVERY_OBJECT[] = {
     0x7e, 0x12, 0x4f, 0x0b, 0xa0, 0x00, 0x00, 0x03, 0x08, 0x00, 0x00, 0x10, 0x00, 0x01, 0x00,
     /* PIN usage policy: application PIN, global PIN not used */
     0x5f, 0x2f, 0x02, 0x40, 0x00};
-static const uint8_t CCC_OBJECT[] = {
-    0x53, 0x24, 0xf0, 0x15, 0xa0, 0x00, 0x00, 0x01, 0x16, 0xff, 0x02, 0x00, 0x00,
-    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0xf1, 0x01,
-    0x21, 0xf2, 0x01, 0x21, 0xf3, 0x00, 0xf4, 0x01, 0x00, 0xf5, 0x01, 0x10};
+static const uint8_t CCC_OBJECT[] = {0x53, 0x24, 0xf0, 0x15, 0xa0, 0x00, 0x00, 0x01, 0x16, 0xff,
+                                     0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10,
+                                     0x00, 0x00, 0x00, 0x00, 0xf1, 0x01, 0x21, 0xf2, 0x01, 0x21,
+                                     0xf3, 0x00, 0xf4, 0x01, 0x00, 0xf5, 0x01, 0x10};
 static uint8_t CHUID_OBJECT[] = {
-    0x53, 0x3b, 0x30, 0x19, 0xd4, 0xe7, 0x39, 0xda, 0x73, 0x9c, 0xed, 0x39, 0xce, 0x73,
-    0x9d, 0x83, 0x68, 0x58, 0x21, 0x08, 0x42, 0x10, 0x84, 0x21, 0xc8, 0x42, 0x10, 0xc3,
-    0xeb, 0x34, 0x10, 0x01, 0x30, 0x19, 0xd4, 0xe7, 0x39, 0xda, 0x73, 0x9c, 0xed, 0x39,
-    0xce, 0x73, 0x9d, 0x83, 0x68, 0x35, 0x08, 0x32, 0x30, 0x34, 0x35, 0x30, 0x31, 0x30,
-    0x31, 0x3e, 0x00, 0xfe, 0x00};
+    0x53, 0x3b, 0x30, 0x19, 0xd4, 0xe7, 0x39, 0xda, 0x73, 0x9c, 0xed, 0x39, 0xce, 0x73, 0x9d, 0x83,
+    0x68, 0x58, 0x21, 0x08, 0x42, 0x10, 0x84, 0x21, 0xc8, 0x42, 0x10, 0xc3, 0xeb, 0x34, 0x10, 0x01,
+    0x30, 0x19, 0xd4, 0xe7, 0x39, 0xda, 0x73, 0x9c, 0xed, 0x39, 0xce, 0x73, 0x9d, 0x83, 0x68, 0x35,
+    0x08, 0x32, 0x30, 0x34, 0x35, 0x30, 0x31, 0x30, 0x31, 0x3e, 0x00, 0xfe, 0x00};
 #define CHUID_GUID_OFFSET 31
-static const uint8_t KEY_HISTORY_OBJECT[] = {0x53, 0x09, 0xc1, 0x01, 0x00,
-                                             0xc2, 0x01, 0x00, 0xc3, 0x01, 0x00};
+static const uint8_t KEY_HISTORY_OBJECT[] = {0x53, 0x09, 0xc1, 0x01, 0x00, 0xc2,
+                                             0x01, 0x00, 0xc3, 0x01, 0x00};
 
 static const char *const cert_names[KS_SLOT_COUNT] = {"piv/c9a", "piv/c9d"};
 
@@ -82,7 +81,7 @@ static uint32_t pin_verified_until; /* = end of the session */
 static uint32_t match_until;        /* a match not yet used by a VERIFY */
 static uint8_t code[8];             /* digits typed for the current match */
 static size_t code_len;
-static uint32_t session_until;      /* 9D allowed; 9A once (sig_available) */
+static uint32_t session_until; /* 9D allowed; 9A once (sig_available) */
 static bool sig_available;
 static bool setup_incomplete;
 static struct piv_stats stats = {.last_verify_pin_len = -2};
@@ -99,7 +98,8 @@ void piv_set_setup_incomplete(bool incomplete) { setup_incomplete = incomplete; 
 
 void piv_note_user_presence(const uint8_t *pin, size_t len) {
     uint32_t now = tok_now_ms();
-    if (len > sizeof(code)) len = sizeof(code);
+    if (len > sizeof(code))
+        len = sizeof(code);
     memcpy(code, pin, len);
     code_len = len;
     match_until = (now + MATCH_WINDOW_MS) | 1;
@@ -127,27 +127,34 @@ const char *piv_identity_name(void) { return identity_name; }
 
 static void derive_name(void) {
     uint8_t pub[65], digest[20];
-    if (ks_pubkey(KS_PIV_9A, pub) != 0) return;
+    if (ks_pubkey(KS_PIV_9A, pub) != 0)
+        return;
     /* SHA-1 of the raw point is how macOS derives kSecAttrApplicationLabel,
      * the hash sc_auth pairs against, so this matches `sc_auth identities`. */
-    if (tc_sha1(pub, sizeof(pub), digest)) return;
+    if (tc_sha1(pub, sizeof(pub), digest))
+        return;
     snprintf(identity_name, sizeof(identity_name), "%s #%02X%02X%02X", DEVICE_NAME, digest[17],
              digest[18], digest[19]);
 }
 
 static int generate_slot(enum ks_slot slot) {
     int rc = ks_generate(slot);
-    if (rc) return rc;
-    if (slot == KS_PIV_9A) derive_name();
+    if (rc)
+        return rc;
+    if (slot == KS_PIV_9A)
+        derive_name();
     size_t n = 0;
     /* 9D also carries keyAgreement: hosts (OpenSC at least) only offer ECDH
      * on a key whose certificate allows it. */
     uint8_t ku = CERT_KU_DIGITAL_SIGNATURE;
-    if (slot == KS_PIV_9D) ku |= CERT_KU_KEY_AGREEMENT;
+    if (slot == KS_PIV_9D)
+        ku |= CERT_KU_KEY_AGREEMENT;
     rc = ks_selfsign_cert(slot, identity_name, ku, cert_der[slot], CERT_MAX, &n);
-    if (rc) return rc;
+    if (rc)
+        return rc;
     rc = tok_store_write(cert_names[slot], cert_der[slot], n);
-    if (rc) return rc;
+    if (rc)
+        return rc;
     cert_len[slot] = n;
     return 0;
 }
@@ -155,7 +162,8 @@ static int generate_slot(enum ks_slot slot) {
 static void init_chuid(void) {
     uint8_t id[32], hash[32];
     size_t n = tok_device_id(id, sizeof(id));
-    if (tc_sha256(id, n, NULL, 0, hash)) return;
+    if (tc_sha256(id, n, NULL, 0, hash))
+        return;
     memcpy(CHUID_OBJECT + CHUID_GUID_OFFSET, hash, 16);
     CHUID_OBJECT[CHUID_GUID_OFFSET + 6] = (CHUID_OBJECT[CHUID_GUID_OFFSET + 6] & 0x0f) | 0x40;
     CHUID_OBJECT[CHUID_GUID_OFFSET + 8] = (CHUID_OBJECT[CHUID_GUID_OFFSET + 8] & 0x3f) | 0x80;
@@ -173,7 +181,8 @@ int piv_init(void) {
     for (int s = 0; s < KS_SLOT_COUNT; s++) {
         int n = tok_store_read(cert_names[s], cert_der[s], CERT_MAX);
         cert_len[s] = (n > 0 && n <= CERT_MAX) ? (size_t)n : 0;
-        if (!cert_len[s] || !ks_has_key(s)) complete = false;
+        if (!cert_len[s] || !ks_has_key(s))
+            complete = false;
     }
     if (!complete) {
         LOG("no identity yet, generating P-256 keys for 9A and 9D");
@@ -186,7 +195,8 @@ int piv_init(void) {
 }
 
 int piv_regenerate(void) {
-    if (strcmp(ks_backend_name(), "unavailable") == 0) return KS_ERR_UNAVAILABLE;
+    if (strcmp(ks_backend_name(), "unavailable") == 0)
+        return KS_ERR_UNAVAILABLE;
     for (int s = 0; s < KS_SLOT_COUNT; s++) {
         cert_len[s] = 0;
         tok_store_delete(cert_names[s]);
@@ -207,14 +217,16 @@ int piv_regenerate(void) {
 /* ---- APDU helpers -------------------------------------------------------- */
 
 static bool append_sw(uint8_t *r, size_t *rl, size_t cap, uint16_t sw) {
-    if (*rl + 2 > cap) return false;
+    if (*rl + 2 > cap)
+        return false;
     r[(*rl)++] = (uint8_t)(sw >> 8);
     r[(*rl)++] = (uint8_t)sw;
     return true;
 }
 
 static bool respond_data(const uint8_t *d, size_t n, uint8_t *r, size_t *rl, size_t cap) {
-    if (n + 2 > cap) return false;
+    if (n + 2 > cap)
+        return false;
     memcpy(r, d, n);
     *rl = n;
     return append_sw(r, rl, cap, 0x9000);
@@ -240,8 +252,10 @@ static size_t encoded_len_size(size_t len) { return len < 0x80 ? 1 : (len <= 0xf
 
 /* Le of a short or extended APDU; default when absent. */
 static size_t apdu_le(const uint8_t *a, size_t n, size_t dflt) {
-    if (n == 4) return dflt;
-    if (n == 5) return a[4] == 0 ? 256 : a[4];
+    if (n == 4)
+        return dflt;
+    if (n == 5)
+        return a[4] == 0 ? 256 : a[4];
     if (a[4] == 0 && n >= 7) { /* extended */
         if (n == 7) {
             size_t le = ((size_t)a[5] << 8) | a[6];
@@ -255,22 +269,27 @@ static size_t apdu_le(const uint8_t *a, size_t n, size_t dflt) {
         return dflt;
     }
     uint8_t lc = a[4];
-    if (n > 5u + lc) return a[5 + lc] == 0 ? 256 : a[5 + lc];
+    if (n > 5u + lc)
+        return a[5 + lc] == 0 ? 256 : a[5 + lc];
     return dflt;
 }
 
 static bool read_lc_data(const uint8_t *a, size_t n, const uint8_t **d, size_t *dl) {
-    if (n <= 5) return false;
+    if (n <= 5)
+        return false;
     if (a[4] == 0x00) {
-        if (n < 7) return false;
+        if (n < 7)
+            return false;
         size_t lc = ((size_t)a[5] << 8) | a[6];
-        if (n < 7 + lc) return false;
+        if (n < 7 + lc)
+            return false;
         *d = a + 7;
         *dl = lc;
         return true;
     }
     uint8_t lc = a[4];
-    if (n < 5u + lc) return false;
+    if (n < 5u + lc)
+        return false;
     *d = a + 5;
     *dl = lc;
     return true;
@@ -279,9 +298,12 @@ static bool read_lc_data(const uint8_t *a, size_t n, const uint8_t **d, size_t *
 static bool respond_maybe_chunked(const uint8_t *d, size_t n, const uint8_t *a, size_t al,
                                   uint8_t *r, size_t *rl, size_t cap) {
     size_t le = apdu_le(a, al, cap - 2);
-    if (le > cap - 2) le = cap - 2;
-    if (le >= n) return respond_data(d, n, r, rl, cap);
-    if (n > sizeof(pending_response)) return false;
+    if (le > cap - 2)
+        le = cap - 2;
+    if (le >= n)
+        return respond_data(d, n, r, rl, cap);
+    if (n > sizeof(pending_response))
+        return false;
     memcpy(pending_response, d, n);
     pending_response_len = n;
     pending_response_off = le;
@@ -291,8 +313,7 @@ static bool respond_maybe_chunked(const uint8_t *d, size_t n, const uint8_t *a, 
     return append_sw(r, rl, cap, (uint16_t)(0x6100 | (remain > 255 ? 0 : remain)));
 }
 
-static bool handle_get_response(const uint8_t *a, size_t al, uint8_t *r, size_t *rl,
-                                size_t cap) {
+static bool handle_get_response(const uint8_t *a, size_t al, uint8_t *r, size_t *rl, size_t cap) {
     if (pending_response_off >= pending_response_len) {
         pending_response_len = pending_response_off = 0;
         return append_sw(r, rl, cap, 0x6a86);
@@ -300,7 +321,8 @@ static bool handle_get_response(const uint8_t *a, size_t al, uint8_t *r, size_t 
     size_t le = apdu_le(a, al, cap - 2);
     size_t remain = pending_response_len - pending_response_off;
     size_t take = remain < le ? remain : le;
-    if (take > cap - 2) take = cap - 2;
+    if (take > cap - 2)
+        take = cap - 2;
     memcpy(r, pending_response + pending_response_off, take);
     pending_response_off += take;
     *rl = take;
@@ -313,27 +335,30 @@ static bool handle_get_response(const uint8_t *a, size_t al, uint8_t *r, size_t 
 }
 
 static bool tlv_read_len(const uint8_t *b, size_t bl, size_t *off, size_t *len) {
-    if (*off >= bl) return false;
+    if (*off >= bl)
+        return false;
     uint8_t c = b[(*off)++];
     if (!(c & 0x80)) {
         *len = c;
         return true;
     }
     size_t k = c & 0x7f;
-    if (k == 0 || k > 2 || *off + k > bl) return false;
+    if (k == 0 || k > 2 || *off + k > bl)
+        return false;
     size_t v = 0;
-    for (size_t i = 0; i < k; i++) v = (v << 8) | b[(*off)++];
+    for (size_t i = 0; i < k; i++)
+        v = (v << 8) | b[(*off)++];
     *len = v;
     return true;
 }
 
-static bool tlv_find_one(const uint8_t *b, size_t bl, uint8_t tag, const uint8_t **v,
-                         size_t *vl) {
+static bool tlv_find_one(const uint8_t *b, size_t bl, uint8_t tag, const uint8_t **v, size_t *vl) {
     size_t off = 0;
     while (off < bl) {
         uint8_t t = b[off++];
         size_t len = 0;
-        if (!tlv_read_len(b, bl, &off, &len) || off + len > bl) return false;
+        if (!tlv_read_len(b, bl, &off, &len) || off + len > bl)
+            return false;
         if (t == tag) {
             *v = b + off;
             *vl = len;
@@ -349,24 +374,25 @@ static bool tlv_find_one(const uint8_t *b, size_t bl, uint8_t tag, const uint8_t
 static bool handle_select(const uint8_t *a, size_t al, uint8_t *r, size_t *rl, size_t cap) {
     const uint8_t *d = NULL;
     size_t dl = 0;
-    if (!read_lc_data(a, al, &d, &dl)) return append_sw(r, rl, cap, 0x6700);
+    if (!read_lc_data(a, al, &d, &dl))
+        return append_sw(r, rl, cap, 0x6700);
     /* Accept the PIV AID with or without the version suffix (partial select). */
     if (dl < sizeof(PIV_AID) || memcmp(d, PIV_AID, sizeof(PIV_AID)) != 0) {
         return append_sw(r, rl, cap, 0x6a82);
     }
-    static const uint8_t fci[] = {
-        0x61, 0x19, 0x4f, 0x06, 0x00, 0x00, 0x10, 0x00, 0x01, 0x00,
-        0x79, 0x07, 0x4f, 0x05, 0xa0, 0x00, 0x00, 0x03, 0x08,
-        /* supported algorithms: ECC P-256, then the "end" object id */
-        0xac, 0x06, 0x80, 0x01, 0x11, 0x06, 0x01, 0x00};
+    static const uint8_t fci[] = {0x61, 0x19, 0x4f, 0x06, 0x00, 0x00, 0x10, 0x00, 0x01, 0x00, 0x79,
+                                  0x07, 0x4f, 0x05, 0xa0, 0x00, 0x00, 0x03, 0x08,
+                                  /* supported algorithms: ECC P-256, then the "end" object id */
+                                  0xac, 0x06, 0x80, 0x01, 0x11, 0x06, 0x01, 0x00};
     pending_response_len = pending_response_off = 0;
     return respond_data(fci, sizeof(fci), r, rl, cap);
 }
 
-static bool respond_certificate(enum ks_slot s, const uint8_t *a, size_t al, uint8_t *r,
-                                size_t *rl, size_t cap) {
+static bool respond_certificate(enum ks_slot s, const uint8_t *a, size_t al, uint8_t *r, size_t *rl,
+                                size_t cap) {
     size_t n = cert_len[s];
-    if (!n) return append_sw(r, rl, cap, 0x6a82);
+    if (!n)
+        return append_sw(r, rl, cap, 0x6a82);
     size_t inner = 1 + encoded_len_size(n) + n + 3 + 2;
     if (1 + encoded_len_size(inner) + inner > sizeof(object_scratch)) {
         return append_sw(r, rl, cap, 0x6f00);
@@ -389,11 +415,12 @@ static bool respond_certificate(enum ks_slot s, const uint8_t *a, size_t al, uin
 static bool handle_get_data(const uint8_t *a, size_t al, uint8_t *r, size_t *rl, size_t cap) {
     const uint8_t *d = NULL;
     size_t dl = 0;
-    if (a[2] != 0x3f || a[3] != 0xff) return append_sw(r, rl, cap, 0x6a86);
-    if (!read_lc_data(a, al, &d, &dl)) return append_sw(r, rl, cap, 0x6700);
+    if (a[2] != 0x3f || a[3] != 0xff)
+        return append_sw(r, rl, cap, 0x6a86);
+    if (!read_lc_data(a, al, &d, &dl))
+        return append_sw(r, rl, cap, 0x6700);
     if (dl == 3 && d[0] == 0x5c && d[1] == 0x01 && d[2] == 0x7e) {
-        return respond_maybe_chunked(DISCOVERY_OBJECT, sizeof(DISCOVERY_OBJECT), a, al, r, rl,
-                                     cap);
+        return respond_maybe_chunked(DISCOVERY_OBJECT, sizeof(DISCOVERY_OBJECT), a, al, r, rl, cap);
     }
     if (dl != 5 || d[0] != 0x5c || d[1] != 0x03 || d[2] != 0x5f || d[3] != 0xc1) {
         return append_sw(r, rl, cap, 0x6a82);
@@ -408,15 +435,16 @@ static bool handle_get_data(const uint8_t *a, size_t al, uint8_t *r, size_t *rl,
     case 0x0b:
         return respond_certificate(KS_PIV_9D, a, al, r, rl, cap);
     case 0x0c:
-        return respond_maybe_chunked(KEY_HISTORY_OBJECT, sizeof(KEY_HISTORY_OBJECT), a, al, r,
-                                     rl, cap);
+        return respond_maybe_chunked(KEY_HISTORY_OBJECT, sizeof(KEY_HISTORY_OBJECT), a, al, r, rl,
+                                     cap);
     default:
         return append_sw(r, rl, cap, 0x6a82);
     }
 }
 
 static bool handle_verify(const uint8_t *a, size_t al, uint8_t *r, size_t *rl, size_t cap) {
-    if (a[3] != 0x80) return append_sw(r, rl, cap, 0x6a88);
+    if (a[3] != 0x80)
+        return append_sw(r, rl, cap, 0x6a88);
     stats.verifies++;
     if (a[2] == 0xff) { /* reset security status: PIN state only, the session stays */
         pin_verified_until = 0;
@@ -436,7 +464,8 @@ static bool handle_verify(const uint8_t *a, size_t al, uint8_t *r, size_t *rl, s
     /* Count the digits before the 0xFF padding. Logged so the first Mac test
      * shows whether an empty PIN box reaches the card at all. */
     size_t digits = 0;
-    while (digits < dl && d[digits] != 0xff) digits++;
+    while (digits < dl && d[digits] != 0xff)
+        digits++;
     stats.last_verify_pin_len = (int)digits;
     bool code_ok = code_len > 0 && digits == code_len && memcmp(d, code, code_len) == 0;
     bool in_session = window_open(session_until, SESSION_WINDOW_MS);
@@ -459,10 +488,10 @@ static bool handle_verify(const uint8_t *a, size_t al, uint8_t *r, size_t *rl, s
     return append_sw(r, rl, cap, 0x6982);
 }
 
-static bool respond_dynamic_auth(const uint8_t *p, size_t pl, uint8_t *r, size_t *rl,
-                                 size_t cap) {
+static bool respond_dynamic_auth(const uint8_t *p, size_t pl, uint8_t *r, size_t *rl, size_t cap) {
     size_t off = 0;
-    if (pl + 8 > cap) return false;
+    if (pl + 8 > cap)
+        return false;
     r[off++] = 0x7c;
     off += encode_len(r + off, 1 + encoded_len_size(pl) + pl);
     r[off++] = 0x82;
@@ -476,7 +505,8 @@ static bool respond_dynamic_auth(const uint8_t *p, size_t pl, uint8_t *r, size_t
 static bool handle_general_authenticate(const uint8_t *a, size_t al, uint8_t *r, size_t *rl,
                                         size_t cap) {
     uint8_t keyref = a[3], alg = a[2];
-    if (keyref != 0x9a && keyref != 0x9d) return append_sw(r, rl, cap, 0x6a86);
+    if (keyref != 0x9a && keyref != 0x9d)
+        return append_sw(r, rl, cap, 0x6a86);
     if (alg != 0x11) {
         LOG("slot %02x refused: algorithm %02x is not P-256", keyref, alg);
         return append_sw(r, rl, cap, 0x6a86);
@@ -493,9 +523,11 @@ static bool handle_general_authenticate(const uint8_t *a, size_t al, uint8_t *r,
     }
     const uint8_t *d = NULL;
     size_t dl = 0;
-    if (!read_lc_data(a, al, &d, &dl)) return append_sw(r, rl, cap, 0x6700);
+    if (!read_lc_data(a, al, &d, &dl))
+        return append_sw(r, rl, cap, 0x6700);
     size_t off = 0, outer = 0;
-    if (dl < 2 || d[off++] != 0x7c) return append_sw(r, rl, cap, 0x6a80);
+    if (dl < 2 || d[off++] != 0x7c)
+        return append_sw(r, rl, cap, 0x6a80);
     if (!tlv_read_len(d, dl, &off, &outer) || off + outer > dl) {
         return append_sw(r, rl, cap, 0x6a80);
     }
@@ -562,11 +594,11 @@ static bool handle_general_authenticate(const uint8_t *a, size_t al, uint8_t *r,
     return respond_dynamic_auth(sig, sig_len, r, rl, cap);
 }
 
-bool piv_handle_apdu(const uint8_t *apdu, size_t apdu_len, uint8_t *r, size_t *rl,
-                     size_t cap) {
+bool piv_handle_apdu(const uint8_t *apdu, size_t apdu_len, uint8_t *r, size_t *rl, size_t cap) {
     *rl = 0;
     stats.apdus++;
-    if (apdu_len < 4) return append_sw(r, rl, cap, 0x6700);
+    if (apdu_len < 4)
+        return append_sw(r, rl, cap, 0x6700);
     uint8_t cla = apdu[0], ins = apdu[1];
 
     /* Command chaining (CLA bit 0x10): collect, answer 9000, run on the last. */
@@ -591,8 +623,7 @@ bool piv_handle_apdu(const uint8_t *apdu, size_t apdu_len, uint8_t *r, size_t *r
         if (ins == chained_ins && apdu[2] == chained_p1 && apdu[3] == chained_p2) {
             const uint8_t *d = NULL;
             size_t dl = 0;
-            if (!read_lc_data(apdu, apdu_len, &d, &dl) ||
-                chained_len + dl > sizeof(chained_data)) {
+            if (!read_lc_data(apdu, apdu_len, &d, &dl) || chained_len + dl > sizeof(chained_data)) {
                 chained_len = 0;
                 return append_sw(r, rl, cap, 0x6700);
             }

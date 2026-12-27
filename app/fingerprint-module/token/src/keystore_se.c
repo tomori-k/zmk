@@ -36,7 +36,8 @@ static int se_pubkey(enum ks_slot slot, uint8_t pub[65]) {
     uint8_t *c = pub_cache[slot];
     if (c[0] != 0x04) {
         int rc = atecc_pubkey((uint8_t)slot, c + 1);
-        if (rc) return rc;
+        if (rc)
+            return rc;
         c[0] = 0x04;
     }
     memcpy(pub, c, 65);
@@ -52,7 +53,8 @@ static int se_generate(enum ks_slot slot) {
     uint8_t *c = pub_cache[slot];
     c[0] = 0;
     int rc = atecc_genkey((uint8_t)slot, c + 1);
-    if (!rc) c[0] = 0x04;
+    if (!rc)
+        c[0] = 0x04;
     return rc;
 }
 
@@ -61,7 +63,8 @@ static int se_sign(enum ks_slot slot, const uint8_t hash[32], uint8_t rs[64]) {
 }
 
 static int se_ecdh(enum ks_slot slot, const uint8_t *peer, size_t peer_len, uint8_t secret[32]) {
-    if (peer_len != 65 || peer[0] != 0x04) return -1;
+    if (peer_len != 65 || peer[0] != 0x04)
+        return -1;
     return atecc_ecdh((uint8_t)slot, peer + 1, secret); /* the chip rejects invalid points */
 }
 
@@ -75,9 +78,11 @@ static int se_erase(enum ks_slot slot) {
 static int new_point(uint8_t pt[65]) {
     uint8_t d[32];
     int rc = tc_p256_generate(d);
-    if (!rc) rc = tc_p256_pubkey(d, pt);
+    if (!rc)
+        rc = tc_p256_pubkey(d, pt);
     tc_wipe(d, sizeof(d));
-    if (!rc) rc = tok_store_write(POINT_NAME, pt, 65);
+    if (!rc)
+        rc = tok_store_write(POINT_NAME, pt, 65);
     return rc;
 }
 
@@ -92,18 +97,23 @@ static int se_master_rotate(void) {
 
 static int load_master(void) {
     uint8_t pt[65], z[32], xy[64];
-    if (master_ok) return 0;
+    if (master_ok)
+        return 0;
     int n = tok_store_read(POINT_NAME, pt, sizeof(pt));
     int rc = 0;
     if (n == 0) {
         /* First use. Make sure there is a key in the slot. */
-        if (atecc_pubkey(SLOT_MASTER, xy) != 0) rc = atecc_genkey(SLOT_MASTER, xy);
-        if (!rc) rc = new_point(pt);
+        if (atecc_pubkey(SLOT_MASTER, xy) != 0)
+            rc = atecc_genkey(SLOT_MASTER, xy);
+        if (!rc)
+            rc = new_point(pt);
     } else if (n != 65) {
         rc = -1;
     }
-    if (!rc) rc = atecc_ecdh(SLOT_MASTER, pt + 1, z);
-    if (!rc) rc = tc_sha256((const uint8_t *)"tok-fido-master", 15, z, 32, master);
+    if (!rc)
+        rc = atecc_ecdh(SLOT_MASTER, pt + 1, z);
+    if (!rc)
+        rc = tc_sha256((const uint8_t *)"tok-fido-master", 15, z, 32, master);
     tc_wipe(z, sizeof(z));
     master_ok = rc == 0;
     return rc;

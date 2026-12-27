@@ -8,7 +8,8 @@
 #define MAX_DEPTH 8
 
 static int head(cbor_r *r, uint8_t *major, uint64_t *val) {
-    if (r->p >= r->end) return -1;
+    if (r->p >= r->end)
+        return -1;
     uint8_t b = *r->p++;
     *major = b >> 5;
     uint8_t ai = b & 0x1f;
@@ -17,9 +18,11 @@ static int head(cbor_r *r, uint8_t *major, uint64_t *val) {
         return 0;
     }
     size_t n = ai == 24 ? 1 : ai == 25 ? 2 : ai == 26 ? 4 : ai == 27 ? 8 : 0;
-    if (!n || (size_t)(r->end - r->p) < n) return -1; /* indefinite lengths rejected */
+    if (!n || (size_t)(r->end - r->p) < n)
+        return -1; /* indefinite lengths rejected */
     uint64_t v = 0;
-    for (size_t i = 0; i < n; i++) v = (v << 8) | *r->p++;
+    for (size_t i = 0; i < n; i++)
+        v = (v << 8) | *r->p++;
     *val = v;
     return 0;
 }
@@ -29,7 +32,8 @@ int cbor_type(const cbor_r *r) { return r->p < r->end ? (*r->p >> 5) : -1; }
 int cbor_read_uint(cbor_r *r, uint64_t *v) {
     uint8_t m;
     cbor_r s = *r;
-    if (head(&s, &m, v) || m != CBOR_UINT) return -1;
+    if (head(&s, &m, v) || m != CBOR_UINT)
+        return -1;
     *r = s;
     return 0;
 }
@@ -38,11 +42,16 @@ int cbor_read_int(cbor_r *r, int64_t *v) {
     uint8_t m;
     uint64_t u;
     cbor_r s = *r;
-    if (head(&s, &m, &u)) return -1;
-    if (u > INT64_MAX) return -1;
-    if (m == CBOR_UINT) *v = (int64_t)u;
-    else if (m == CBOR_NEGINT) *v = -1 - (int64_t)u;
-    else return -1;
+    if (head(&s, &m, &u))
+        return -1;
+    if (u > INT64_MAX)
+        return -1;
+    if (m == CBOR_UINT)
+        *v = (int64_t)u;
+    else if (m == CBOR_NEGINT)
+        *v = -1 - (int64_t)u;
+    else
+        return -1;
     *r = s;
     return 0;
 }
@@ -51,7 +60,8 @@ static int read_str(cbor_r *r, uint8_t want, const uint8_t **v, size_t *len) {
     uint8_t m;
     uint64_t u;
     cbor_r s = *r;
-    if (head(&s, &m, &u) || m != want || u > (uint64_t)(s.end - s.p)) return -1;
+    if (head(&s, &m, &u) || m != want || u > (uint64_t)(s.end - s.p))
+        return -1;
     *v = s.p;
     *len = (size_t)u;
     s.p += u;
@@ -68,10 +78,14 @@ int cbor_read_text(cbor_r *r, const char **v, size_t *len) {
 }
 
 int cbor_read_bool(cbor_r *r, bool *v) {
-    if (r->p >= r->end) return -1;
-    if (*r->p == 0xf5) *v = true;
-    else if (*r->p == 0xf4) *v = false;
-    else return -1;
+    if (r->p >= r->end)
+        return -1;
+    if (*r->p == 0xf5)
+        *v = true;
+    else if (*r->p == 0xf4)
+        *v = false;
+    else
+        return -1;
     r->p++;
     return 0;
 }
@@ -80,7 +94,8 @@ static int read_container(cbor_r *r, uint8_t want, size_t *n) {
     uint8_t m;
     uint64_t u;
     cbor_r s = *r;
-    if (head(&s, &m, &u) || m != want || u > 1024) return -1;
+    if (head(&s, &m, &u) || m != want || u > 1024)
+        return -1;
     *n = (size_t)u;
     *r = s;
     return 0;
@@ -90,10 +105,12 @@ int cbor_read_array(cbor_r *r, size_t *n) { return read_container(r, CBOR_ARRAY,
 int cbor_read_map(cbor_r *r, size_t *n) { return read_container(r, CBOR_MAP, n); }
 
 static int skip(cbor_r *r, int depth) {
-    if (depth > MAX_DEPTH) return -1;
+    if (depth > MAX_DEPTH)
+        return -1;
     uint8_t m;
     uint64_t u;
-    if (head(r, &m, &u)) return -1;
+    if (head(r, &m, &u))
+        return -1;
     switch (m) {
     case CBOR_UINT:
     case CBOR_NEGINT:
@@ -101,15 +118,18 @@ static int skip(cbor_r *r, int depth) {
         return 0;
     case CBOR_BYTES:
     case CBOR_TEXT:
-        if (u > (uint64_t)(r->end - r->p)) return -1;
+        if (u > (uint64_t)(r->end - r->p))
+            return -1;
         r->p += u;
         return 0;
     case CBOR_ARRAY:
     case CBOR_MAP: {
-        if (u > 1024) return -1;
+        if (u > 1024)
+            return -1;
         uint64_t items = m == CBOR_MAP ? u * 2 : u;
         for (uint64_t i = 0; i < items; i++) {
-            if (skip(r, depth + 1)) return -1;
+            if (skip(r, depth + 1))
+                return -1;
         }
         return 0;
     }
@@ -121,7 +141,8 @@ static int skip(cbor_r *r, int depth) {
 
 int cbor_skip(cbor_r *r) {
     cbor_r s = *r;
-    if (skip(&s, 0)) return -1;
+    if (skip(&s, 0))
+        return -1;
     *r = s;
     return 0;
 }
@@ -165,11 +186,13 @@ static void put_head(cbor_w *w, uint8_t major, uint64_t v) {
         n = 3;
     } else if (v <= 0xffffffffu) {
         b[0] = major | 26;
-        for (int i = 0; i < 4; i++) b[1 + i] = (uint8_t)(v >> (24 - 8 * i));
+        for (int i = 0; i < 4; i++)
+            b[1 + i] = (uint8_t)(v >> (24 - 8 * i));
         n = 5;
     } else {
         b[0] = major | 27;
-        for (int i = 0; i < 8; i++) b[1 + i] = (uint8_t)(v >> (56 - 8 * i));
+        for (int i = 0; i < 8; i++)
+            b[1 + i] = (uint8_t)(v >> (56 - 8 * i));
         n = 9;
     }
     put(w, b, n);
@@ -177,8 +200,10 @@ static void put_head(cbor_w *w, uint8_t major, uint64_t v) {
 
 void cbor_put_uint(cbor_w *w, uint64_t v) { put_head(w, CBOR_UINT, v); }
 void cbor_put_int(cbor_w *w, int64_t v) {
-    if (v >= 0) put_head(w, CBOR_UINT, (uint64_t)v);
-    else put_head(w, CBOR_NEGINT, (uint64_t)(-1 - v));
+    if (v >= 0)
+        put_head(w, CBOR_UINT, (uint64_t)v);
+    else
+        put_head(w, CBOR_NEGINT, (uint64_t)(-1 - v));
 }
 void cbor_put_bytes(cbor_w *w, const uint8_t *v, size_t len) {
     put_head(w, CBOR_BYTES, len);

@@ -22,11 +22,16 @@ static void send_report(const uint8_t r[64]) {
     memcpy(q[qt], r, 64);
     qt = (qt + 1) % QMAX;
 }
-static void *io_open(const char *path) { (void)path; return (void *)1; }
+static void *io_open(const char *path) {
+    (void)path;
+    return (void *)1;
+}
 static void io_close(void *h) { (void)h; }
 static int io_read(void *h, unsigned char *buf, size_t len, int ms) {
-    (void)h; (void)ms;
-    if (qh == qt) return -1;
+    (void)h;
+    (void)ms;
+    if (qh == qt)
+        return -1;
     size_t n = len < 64 ? len : 64;
     memcpy(buf, q[qh], n);
     qh = (qh + 1) % QMAX;
@@ -42,16 +47,16 @@ static int io_write(void *h, const unsigned char *buf, size_t len) {
 }
 
 static int failures;
-#define CHECK(cond, ...)                                                                  \
-    do {                                                                                  \
-        if (cond) {                                                                       \
-            printf("ok   ");                                                              \
-        } else {                                                                          \
-            printf("FAIL ");                                                              \
-            failures++;                                                                   \
-        }                                                                                 \
-        printf(__VA_ARGS__);                                                              \
-        printf("\n");                                                                     \
+#define CHECK(cond, ...)                                                                           \
+    do {                                                                                           \
+        if (cond) {                                                                                \
+            printf("ok   ");                                                                       \
+        } else {                                                                                   \
+            printf("FAIL ");                                                                       \
+            failures++;                                                                            \
+        }                                                                                          \
+        printf(__VA_ARGS__);                                                                       \
+        printf("\n");                                                                              \
     } while (0)
 
 static fido_dev_t *open_dev(void) {
@@ -77,7 +82,8 @@ static int make(fido_dev_t *d, const char *rp, const char *uid, bool rk, fido_cr
     fido_cred_set_user(c, (const unsigned char *)uid, strlen(uid), uid, "Display", NULL);
     fido_cred_set_rk(c, rk ? FIDO_OPT_TRUE : FIDO_OPT_OMIT);
     fido_cred_set_uv(c, FIDO_OPT_TRUE);
-    if (ex_ptr) fido_cred_exclude(c, ex_ptr, ex_len);
+    if (ex_ptr)
+        fido_cred_exclude(c, ex_ptr, ex_len);
     int rc = fido_dev_make_cred(d, c, NULL);
     *out = c;
     return rc;
@@ -102,7 +108,8 @@ static fido_assert_t *assert_new(const char *rp) {
 int main(void) {
     fido_init(getenv("FIDO_DEBUG") ? FIDO_DEBUG : 0);
     ctaphid_init(send_report);
-    if (ks_init()) return 1;
+    if (ks_init())
+        return 1;
     ctap2_init();
     memset(cdh, 0x5a, sizeof(cdh));
     fido_dev_t *d = open_dev();
@@ -113,13 +120,16 @@ int main(void) {
     rc = fido_dev_get_cbor_info(d, ci);
     CHECK(rc == FIDO_OK, "getInfo: %s", fido_strerr(rc));
     char **ver = fido_cbor_info_versions_ptr(ci);
-    CHECK(fido_cbor_info_versions_len(ci) == 1 && !strcmp(ver[0], "FIDO_2_0"), "versions = FIDO_2_0");
+    CHECK(fido_cbor_info_versions_len(ci) == 1 && !strcmp(ver[0], "FIDO_2_0"),
+          "versions = FIDO_2_0");
     char **on = fido_cbor_info_options_name_ptr(ci);
     const bool *ov = fido_cbor_info_options_value_ptr(ci);
     bool uv = false, rk = false;
     for (size_t i = 0; i < fido_cbor_info_options_len(ci); i++) {
-        if (!strcmp(on[i], "uv")) uv = ov[i];
-        if (!strcmp(on[i], "rk")) rk = ov[i];
+        if (!strcmp(on[i], "uv"))
+            uv = ov[i];
+        if (!strcmp(on[i], "rk"))
+            rk = ov[i];
     }
     CHECK(uv && rk, "options uv=true rk=true");
     fido_cbor_info_free(&ci);
@@ -130,7 +140,8 @@ int main(void) {
     CHECK(rc == FIDO_OK, "makeCredential (non-resident): %s", fido_strerr(rc));
     rc = fido_cred_verify_self(c1);
     CHECK(rc == FIDO_OK, "packed self attestation verifies: %s", fido_strerr(rc));
-    CHECK(fido_cred_flags(c1) == (0x01 | 0x04 | 0x40), "flags UP|UV|AT (0x%02x)", fido_cred_flags(c1));
+    CHECK(fido_cred_flags(c1) == (0x01 | 0x04 | 0x40), "flags UP|UV|AT (0x%02x)",
+          fido_cred_flags(c1));
 
     /* 2. assertion with allowList */
     fido_assert_t *a = assert_new("example.com");
@@ -139,7 +150,8 @@ int main(void) {
     CHECK(rc == FIDO_OK, "getAssertion with allowList: %s", fido_strerr(rc));
     if (rc == FIDO_OK) {
         CHECK(verify_assert(a, 0, c1) == FIDO_OK, "assertion signature verifies");
-        CHECK(fido_assert_flags(a, 0) == 0x05, "assertion flags UP|UV (0x%02x)", fido_assert_flags(a, 0));
+        CHECK(fido_assert_flags(a, 0) == 0x05, "assertion flags UP|UV (0x%02x)",
+              fido_assert_flags(a, 0));
     }
     uint32_t ctr1 = rc == FIDO_OK ? fido_assert_sigcount(a, 0) : 0;
     fido_assert_free(&a);
@@ -168,7 +180,8 @@ int main(void) {
     CHECK(rc == FIDO_OK && fido_assert_count(a) == 2, "discovery returns 2 assertions: %s, n=%zu",
           fido_strerr(rc), fido_assert_count(a));
     if (rc == FIDO_OK && fido_assert_count(a) == 2) {
-        CHECK(fido_assert_user_id_len(a, 0) == 5 && !memcmp(fido_assert_user_id_ptr(a, 0), "carol", 5),
+        CHECK(fido_assert_user_id_len(a, 0) == 5 &&
+                  !memcmp(fido_assert_user_id_ptr(a, 0), "carol", 5),
               "newest first: carol");
         CHECK(verify_assert(a, 0, r2) == FIDO_OK, "carol's signature verifies");
         CHECK(verify_assert(a, 1, r1) == FIDO_OK, "bob's signature verifies (getNextAssertion)");
@@ -184,7 +197,8 @@ int main(void) {
     CHECK(rc == FIDO_OK, "re-register bob: %s", fido_strerr(rc));
     a = assert_new("passkeys.example");
     rc = fido_dev_get_assert(d, a, NULL);
-    CHECK(rc == FIDO_OK && fido_assert_count(a) == 2, "still 2 credentials after re-registering bob");
+    CHECK(rc == FIDO_OK && fido_assert_count(a) == 2,
+          "still 2 credentials after re-registering bob");
     if (rc == FIDO_OK && fido_assert_count(a) == 2) {
         CHECK(verify_assert(a, 0, r3) == FIDO_OK, "new bob credential is used");
     }
@@ -211,7 +225,8 @@ int main(void) {
     a = assert_new("example.com");
     fido_assert_allow_cred(a, fido_cred_id_ptr(c1), fido_cred_id_len(c1));
     rc = fido_dev_get_assert(d, a, NULL);
-    CHECK(rc == FIDO_ERR_NO_CREDENTIALS, "old credential unusable after reset: %s", fido_strerr(rc));
+    CHECK(rc == FIDO_ERR_NO_CREDENTIALS, "old credential unusable after reset: %s",
+          fido_strerr(rc));
     fido_assert_free(&a);
 
     fido_cred_free(&c1);

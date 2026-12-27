@@ -36,12 +36,12 @@ config PMW3610_INIT_POWER_UP_EXTRA_DELAY_MS
     Use this config to postpone init power up sequence if needs longer bootup time.
 
 config PMW3610_REPORT_INTERVAL_MIN
-	int "PMW3610's default minimum report rate"
-	default 0
-	help
-	  Default minimum report interval in milliseconds.
-		Slow down input reporting for hid queue over the air.
-		Turn value down to 8ms to get sharp response if use with USB only.
+    int "PMW3610's default minimum report rate"
+    default 0
+    help
+      Default minimum report interval in milliseconds.
+        Slow down input reporting for hid queue over the air.
+        Turn value down to 8ms to get sharp response if use with USB only.
 
 config PMW3610_SMART_ALGORITHM
   bool "Enable an algorithm of PMW3610 to enhance surface coverage"

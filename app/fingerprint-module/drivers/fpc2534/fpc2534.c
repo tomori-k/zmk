@@ -155,8 +155,8 @@ static void uart_cb(const struct device *uart, struct uart_event *evt, void *use
 
     switch (evt->type) {
     case UART_RX_RDY: {
-        uint32_t n = ring_buf_put(&data->ring, evt->data.rx.buf + evt->data.rx.offset,
-                                  evt->data.rx.len);
+        uint32_t n =
+            ring_buf_put(&data->ring, evt->data.rx.buf + evt->data.rx.offset, evt->data.rx.len);
         data->st.rx_bytes += evt->data.rx.len;
         if (n < evt->data.rx.len) {
             data->st.frames_bad++;
@@ -193,7 +193,8 @@ static void uart_cb(const struct device *uart, struct uart_event *evt, void *use
 
 /* ------------------------------------------------------------------ TX */
 
-static int send_cmd(const struct device *dev, uint16_t cmd_id, const void *extra, size_t extra_len) {
+static int send_cmd(const struct device *dev, uint16_t cmd_id, const void *extra,
+                    size_t extra_len) {
     struct fpc2534_data *data = dev->data;
     const struct fpc2534_config *cfg = dev->config;
     size_t payload = sizeof(fpc_cmd_hdr_t) + extra_len;
@@ -319,8 +320,7 @@ static void handle_status(const struct device *dev, const fpc_cmd_status_respons
         fpc2534_request_list(dev);
     }
 
-    if (data->mode == MODE_ENROLL && !(r->state & STATE_ENROLL) &&
-        r->event == EVENT_FINGER_LOST) {
+    if (data->mode == MODE_ENROLL && !(r->state & STATE_ENROLL) && r->event == EVENT_FINGER_LOST) {
         /* handled when the enroll result says done; nothing here */
     }
 
@@ -581,18 +581,18 @@ static int fpc2534_init(const struct device *dev) {
 }
 
 #define FPC_BINDINGS(n)                                                                            \
-    COND_CODE_1(DT_INST_NODE_HAS_PROP(n, bindings),                                          \
+    COND_CODE_1(DT_INST_NODE_HAS_PROP(n, bindings),                                                \
                 (static const struct zmk_behavior_binding fpc_bindings_##n[] = {LISTIFY(           \
-                     DT_INST_PROP_LEN(n, bindings), FPC_BINDING_ENTRY, (, ), n)};),          \
+                     DT_INST_PROP_LEN(n, bindings), FPC_BINDING_ENTRY, (, ), n)};),                \
                 (static const struct zmk_behavior_binding *const fpc_bindings_##n = NULL;))
 
 #define FPC_BINDING_ENTRY(idx, n)                                                                  \
     {                                                                                              \
-        .behavior_dev = DEVICE_DT_NAME(DT_INST_PHANDLE_BY_IDX(n, bindings, idx)),            \
-        .param1 = COND_CODE_0(DT_INST_PHA_HAS_CELL_AT_IDX(n, bindings, idx, param1), (0),    \
-                              (DT_INST_PHA_BY_IDX(n, bindings, idx, param1))),               \
-        .param2 = COND_CODE_0(DT_INST_PHA_HAS_CELL_AT_IDX(n, bindings, idx, param2), (0),    \
-                              (DT_INST_PHA_BY_IDX(n, bindings, idx, param2))),               \
+        .behavior_dev = DEVICE_DT_NAME(DT_INST_PHANDLE_BY_IDX(n, bindings, idx)),                  \
+        .param1 = COND_CODE_0(DT_INST_PHA_HAS_CELL_AT_IDX(n, bindings, idx, param1), (0),          \
+                              (DT_INST_PHA_BY_IDX(n, bindings, idx, param1))),                     \
+        .param2 = COND_CODE_0(DT_INST_PHA_HAS_CELL_AT_IDX(n, bindings, idx, param2), (0),          \
+                              (DT_INST_PHA_BY_IDX(n, bindings, idx, param2))),                     \
     }
 
 #define FPC2534_DEFINE(n)                                                                          \
@@ -604,7 +604,7 @@ static int fpc2534_init(const struct device *dev) {
         .reset = GPIO_DT_SPEC_INST_GET_OR(n, reset_gpios, {0}),                                    \
         .wakeup = GPIO_DT_SPEC_INST_GET_OR(n, wakeup_gpios, {0}),                                  \
         .bindings = fpc_bindings_##n,                                                              \
-        .bindings_len = DT_INST_PROP_LEN_OR(n, bindings, 0),                                 \
+        .bindings_len = DT_INST_PROP_LEN_OR(n, bindings, 0),                                       \
     };                                                                                             \
     DEVICE_DT_INST_DEFINE(n, fpc2534_init, NULL, &fpc2534_data_##n, &fpc2534_config_##n,           \
                           POST_KERNEL, CONFIG_FPC2534_INIT_PRIORITY, NULL);

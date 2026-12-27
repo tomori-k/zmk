@@ -44,7 +44,8 @@ static size_t w_open(struct w *w, uint8_t tag) {
 }
 
 static void w_close(struct w *w, size_t start) {
-    if (w->bad) return;
+    if (w->bad)
+        return;
     size_t n = w->len - start;
     size_t extra = n < 0x80 ? 0 : (n <= 0xff ? 1 : 2);
     if (extra > w->cap - w->len || n > 0xffff) {
@@ -78,7 +79,8 @@ static void w_uint(struct w *w, const uint8_t *v, size_t n) {
         n--;
     }
     size_t s = w_open(w, 0x02);
-    if (v[0] & 0x80) w_u8(w, 0);
+    if (v[0] & 0x80)
+        w_u8(w, 0);
     w_bytes(w, v, n);
     w_close(w, s);
 }
@@ -113,11 +115,12 @@ int cert_selfsign(const char *cn, const uint8_t pub[65], const uint8_t serial[16
                                        0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07};
     static const uint8_t ext_basic_constraints[] = {0x30, 0x09, 0x06, 0x03, 0x55, 0x1d,
                                                     0x13, 0x04, 0x02, 0x30, 0x00};
-    static const uint8_t ext_key_usage_head[] = {0x06, 0x03, 0x55, 0x1d, 0x0f,
-                                                 0x01, 0x01, 0xff, /* critical */
+    static const uint8_t ext_key_usage_head[] = {0x06, 0x03, 0x55, 0x1d,
+                                                 0x0f, 0x01, 0x01, 0xff, /* critical */
                                                  0x04, 0x04};
     size_t cn_len = strlen(cn);
-    if (cn_len == 0 || cn_len > CN_MAX || key_usage == 0) return -1;
+    if (cn_len == 0 || cn_len > CN_MAX || key_usage == 0)
+        return -1;
 
     struct w w = {.p = der, .cap = cap};
     size_t cert = w_open(&w, 0x30);
@@ -144,19 +147,23 @@ int cert_selfsign(const char *cn, const uint8_t pub[65], const uint8_t serial[16
     size_t ku = w_open(&w, 0x30);
     w_bytes(&w, ext_key_usage_head, sizeof(ext_key_usage_head));
     uint8_t unused = 0;
-    while (!(key_usage & (1u << unused))) unused++;
+    while (!(key_usage & (1u << unused)))
+        unused++;
     const uint8_t ku_bits[] = {0x03, 0x02, unused, key_usage};
     w_bytes(&w, ku_bits, sizeof(ku_bits));
     w_close(&w, ku);
     w_close(&w, seq);
     w_close(&w, exts);
     w_close(&w, tbs);
-    if (w.bad) return -1;
+    if (w.bad)
+        return -1;
 
     uint8_t hash[32], rs[64], sig[DER_SIG_MAX];
     int rc = tc_sha256(der + tbs_at, w.len - tbs_at, NULL, 0, hash);
-    if (!rc) rc = sign(ctx, hash, rs);
-    if (rc) return rc;
+    if (!rc)
+        rc = sign(ctx, hash, rs);
+    if (rc)
+        return rc;
     size_t sig_len = der_sig_from_raw(rs, sig, sizeof(sig));
     w_bytes(&w, alg_ecdsa_sha256, sizeof(alg_ecdsa_sha256));
     size_t sb = w_open(&w, 0x03);
@@ -164,7 +171,8 @@ int cert_selfsign(const char *cn, const uint8_t pub[65], const uint8_t serial[16
     w_bytes(&w, sig, sig_len);
     w_close(&w, sb);
     w_close(&w, cert);
-    if (w.bad || sig_len == 0) return -1;
+    if (w.bad || sig_len == 0)
+        return -1;
     *der_len = w.len;
     return 0;
 }

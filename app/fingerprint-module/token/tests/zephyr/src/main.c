@@ -18,11 +18,11 @@
 #include "tok/port.h"
 
 static int failures;
-#define CHECK(cond, name)                                                                 \
-    do {                                                                                  \
-        bool ok_ = (cond);                                                                \
-        printk("%s %s\n", ok_ ? "ok  " : "FAIL", name);                                   \
-        failures += !ok_;                                                                 \
+#define CHECK(cond, name)                                                                          \
+    do {                                                                                           \
+        bool ok_ = (cond);                                                                         \
+        printk("%s %s\n", ok_ ? "ok  " : "FAIL", name);                                            \
+        failures += !ok_;                                                                          \
     } while (0)
 
 /* ---- port: RAM store, no secure element, finger always matches ---- */
@@ -99,12 +99,14 @@ static void piv_thread(void *a, void *b, void *c) {
     uint8_t d[32], h[32], rs[64], want[64], z[32], pub[65];
     hex("C9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721", d);
     hex("EFD48B2AACB6A8FD1140DD9CD45E81D69D2C877B56AAF991C34D0EA84EAF3716"
-        "F7CB1C942D657C41D436C7A1B6E29F65F3E900DBB9AFF4064DC4AB2F843ACDA8", want);
+        "F7CB1C942D657C41D436C7A1B6E29F65F3E900DBB9AFF4064DC4AB2F843ACDA8",
+        want);
     tc_sha256((const uint8_t *)"sample", 6, NULL, 0, h);
     CHECK(tc_p256_sign(d, h, rs) == 0 && !memcmp(rs, want, 64), "deterministic ECDSA (RFC 6979)");
     hex("C88F01F510D9AC3F70A292DAA2316DE544E9AAB8AFE84049C62A9C57862D1433", d);
     hex("04D12DFB5289C8D4F81208B70270398C342296970A0BCCB74C736FC7554494BF63"
-        "56FBF3CA366CC23E8157854C13C58D6AAC23F046ADA30F8353E74F33039872AB", pub);
+        "56FBF3CA366CC23E8157854C13C58D6AAC23F046ADA30F8353E74F33039872AB",
+        pub);
     hex("D6840F6B42F6EDAFD13116E0E12565202FEF8E9ECE7DCE03812464D04B9442DE", want);
     CHECK(tc_p256_ecdh(d, pub, 65, z) == 0 && !memcmp(z, want, 32), "ECDH (RFC 5903)");
     uint8_t s1[20];
@@ -141,11 +143,10 @@ static void fido_thread(void *a, void *b, void *c) {
     size_t n = 0;
     static const uint8_t mc1[] = {0x01, 0xa5, 0x01, 0x58, 0x20};
     static const uint8_t mc2[] = {
-        0x02, 0xa1, 0x62, 'i',  'd',  0x67, 'x',  '.',  't',  'e',  's',  't',  '1',
-        0x03, 0xa2, 0x62, 'i',  'd',  0x41, 0x01, 0x64, 'n',  'a',  'm',  'e',  0x61, 'a',
-        0x04, 0x81, 0xa2, 0x63, 'a',  'l',  'g',  0x26, 0x64, 't',  'y',  'p',  'e',
-        0x6a, 'p',  'u',  'b',  'l',  'i',  'c',  '-',  'k',  'e',  'y',
-        0x07, 0xa1, 0x62, 'r',  'k',  0xf5};
+        0x02, 0xa1, 0x62, 'i',  'd',  0x67, 'x',  '.',  't',  'e', 's',  't', '1',  0x03, 0xa2,
+        0x62, 'i',  'd',  0x41, 0x01, 0x64, 'n',  'a',  'm',  'e', 0x61, 'a', 0x04, 0x81, 0xa2,
+        0x63, 'a',  'l',  'g',  0x26, 0x64, 't',  'y',  'p',  'e', 0x6a, 'p', 'u',  'b',  'l',
+        'i',  'c',  '-',  'k',  'e',  'y',  0x07, 0xa1, 0x62, 'r', 'k',  0xf5};
     ctap2_init();
     memcpy(req, mc1, sizeof(mc1));
     memset(req + 5, 0x11, 32);

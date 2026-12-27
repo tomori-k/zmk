@@ -55,8 +55,8 @@ int ks_sign_hash(enum ks_slot slot, const uint8_t hash[32], uint8_t *der, size_t
 /* ECDH: X coordinate of d * peer. peer is an uncompressed point. */
 int ks_ecdh(enum ks_slot slot, const uint8_t *peer, size_t peer_len, uint8_t secret[32]);
 /* Self-signed X.509 certificate (DER) for the slot's key. */
-int ks_selfsign_cert(enum ks_slot slot, const char *subject_cn, uint8_t key_usage,
-                     uint8_t *der, size_t cap, size_t *der_len);
+int ks_selfsign_cert(enum ks_slot slot, const char *subject_cn, uint8_t key_usage, uint8_t *der,
+                     size_t cap, size_t *der_len);
 int ks_erase(enum ks_slot slot);
 
 /*

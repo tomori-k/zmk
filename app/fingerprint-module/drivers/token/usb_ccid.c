@@ -41,7 +41,8 @@ struct usb_ccid_config {
     struct usb_ep_descriptor in_ep;
 } __packed;
 
-USBD_CLASS_DESCR_DEFINE(primary, 0) struct usb_ccid_config ccid_cfg = {
+USBD_CLASS_DESCR_DEFINE(primary, 0)
+struct usb_ccid_config ccid_cfg = {
     .if0 =
         {
             .bLength = sizeof(struct usb_if_descriptor),
@@ -178,8 +179,8 @@ static void handle_message(void) {
     case 0x65: /* PC_to_RDR_GetSlotStatus */
         send_ccid(0x81, slot, seq, 0x00, 0x00, NULL, 0);
         break;
-    case 0x61: /* SetParameters */
-    case 0x6c: /* GetParameters */
+    case 0x61:   /* SetParameters */
+    case 0x6c:   /* GetParameters */
     case 0x6d: { /* ResetParameters */
         static const uint8_t t1[] = {0x11, 0x10, 0x00, 0x45, 0x00, 0xfe, 0x00};
         send_ccid(0x82, slot, seq, 0x00, 0x00, t1, sizeof(t1));
@@ -294,8 +295,8 @@ USBD_DEFINE_CFG_DATA(ccid_config) = {
 
 static int ccid_init(void) {
     k_work_queue_init(&ccid_q);
-    k_work_queue_start(&ccid_q, ccid_stack, K_THREAD_STACK_SIZEOF(ccid_stack),
-                       K_PRIO_PREEMPT(8), &(struct k_work_queue_config){.name = "ccid"});
+    k_work_queue_start(&ccid_q, ccid_stack, K_THREAD_STACK_SIZEOF(ccid_stack), K_PRIO_PREEMPT(8),
+                       &(struct k_work_queue_config){.name = "ccid"});
     k_work_init(&ccid_work, ccid_work_handler);
     return 0;
 }

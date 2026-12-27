@@ -117,7 +117,8 @@ static int rk_save(int i, const struct rk_entry *e) {
 
 static uint32_t counter_next(void) {
     uint32_t c = 0;
-    if (tok_store_read("fido/ctr", &c, sizeof(c)) != sizeof(c)) c = 0;
+    if (tok_store_read("fido/ctr", &c, sizeof(c)) != sizeof(c))
+        c = 0;
     c++;
     tok_store_write("fido/ctr", &c, sizeof(c));
     return c;
@@ -132,11 +133,14 @@ static int cred_tag(const uint8_t cred[CRED_ID_LEN], const uint8_t rp_hash[32], 
 }
 
 static bool cred_valid(const uint8_t *cred, size_t len, const uint8_t rp_hash[32]) {
-    if (len != CRED_ID_LEN || cred[0] != CRED_VER) return false;
+    if (len != CRED_ID_LEN || cred[0] != CRED_VER)
+        return false;
     uint8_t tag[32];
-    if (cred_tag(cred, rp_hash, tag)) return false;
+    if (cred_tag(cred, rp_hash, tag))
+        return false;
     uint8_t diff = 0;
-    for (int i = 0; i < 16; i++) diff |= tag[i] ^ cred[18 + i];
+    for (int i = 0; i < 16; i++)
+        diff |= tag[i] ^ cred[18 + i];
     return diff == 0;
 }
 
@@ -154,8 +158,10 @@ static int sign_assertion(const uint8_t d[32], const uint8_t *auth, size_t auth_
                           const uint8_t cdh[32], uint8_t *sig, size_t cap, size_t *sig_len) {
     uint8_t h[32], rs[64];
     int rc = tc_sha256(auth, auth_len, cdh, 32, h);
-    if (!rc) rc = tc_p256_sign(d, h, rs);
-    if (rc) return rc;
+    if (!rc)
+        rc = tc_p256_sign(d, h, rs);
+    if (rc)
+        return rc;
     *sig_len = der_sig_from_raw(rs, sig, cap);
     return *sig_len ? 0 : -1;
 }
@@ -187,7 +193,8 @@ static size_t put_be32(uint8_t *p, uint32_t v) {
 /* COSE_Key for an ES256 public key. */
 static size_t cose_key(const uint8_t d[32], uint8_t *out) {
     uint8_t pt[65];
-    if (tc_p256_pubkey(d, pt)) return 0;
+    if (tc_p256_pubkey(d, pt))
+        return 0;
     size_t o = 0;
     static const uint8_t hdr[] = {0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01};
     memcpy(out, hdr, sizeof(hdr));
@@ -208,20 +215,27 @@ static size_t cose_key(const uint8_t d[32], uint8_t *out) {
 /* Parses an options map ("rk", "up", "uv"). -1 means absent. */
 static int parse_options(cbor_r *r, int *rk, int *up, int *uv) {
     size_t n;
-    if (cbor_read_map(r, &n)) return ST_CBOR_UNEXPECTED_TYPE;
+    if (cbor_read_map(r, &n))
+        return ST_CBOR_UNEXPECTED_TYPE;
     for (size_t i = 0; i < n; i++) {
         const char *k;
         size_t kl;
         bool v;
-        if (cbor_read_text(r, &k, &kl)) return ST_CBOR_UNEXPECTED_TYPE;
+        if (cbor_read_text(r, &k, &kl))
+            return ST_CBOR_UNEXPECTED_TYPE;
         if (cbor_type(r) != CBOR_SIMPLE) {
-            if (cbor_skip(r)) return ST_INVALID_CBOR;
+            if (cbor_skip(r))
+                return ST_INVALID_CBOR;
             continue;
         }
-        if (cbor_read_bool(r, &v)) return ST_CBOR_UNEXPECTED_TYPE;
-        if (cbor_text_eq(k, kl, "rk")) *rk = v;
-        else if (cbor_text_eq(k, kl, "up")) *up = v;
-        else if (cbor_text_eq(k, kl, "uv")) *uv = v;
+        if (cbor_read_bool(r, &v))
+            return ST_CBOR_UNEXPECTED_TYPE;
+        if (cbor_text_eq(k, kl, "rk"))
+            *rk = v;
+        else if (cbor_text_eq(k, kl, "up"))
+            *up = v;
+        else if (cbor_text_eq(k, kl, "uv"))
+            *uv = v;
     }
     return ST_OK;
 }
@@ -231,25 +245,30 @@ static int parse_descriptor(cbor_r *r, const uint8_t **id, size_t *id_len) {
     size_t n;
     bool pk = false;
     *id = NULL;
-    if (cbor_read_map(r, &n)) return ST_CBOR_UNEXPECTED_TYPE;
+    if (cbor_read_map(r, &n))
+        return ST_CBOR_UNEXPECTED_TYPE;
     const uint8_t *v = NULL;
     size_t vl = 0;
     for (size_t i = 0; i < n; i++) {
         const char *k;
         size_t kl;
-        if (cbor_read_text(r, &k, &kl)) return ST_CBOR_UNEXPECTED_TYPE;
+        if (cbor_read_text(r, &k, &kl))
+            return ST_CBOR_UNEXPECTED_TYPE;
         if (cbor_text_eq(k, kl, "id")) {
-            if (cbor_read_bytes(r, &v, &vl)) return ST_CBOR_UNEXPECTED_TYPE;
+            if (cbor_read_bytes(r, &v, &vl))
+                return ST_CBOR_UNEXPECTED_TYPE;
         } else if (cbor_text_eq(k, kl, "type")) {
             const char *t;
             size_t tl;
-            if (cbor_read_text(r, &t, &tl)) return ST_CBOR_UNEXPECTED_TYPE;
+            if (cbor_read_text(r, &t, &tl))
+                return ST_CBOR_UNEXPECTED_TYPE;
             pk = cbor_text_eq(t, tl, "public-key");
         } else if (cbor_skip(r)) {
             return ST_INVALID_CBOR;
         }
     }
-    if (!v) return ST_MISSING_PARAMETER;
+    if (!v)
+        return ST_MISSING_PARAMETER;
     if (pk) {
         *id = v;
         *id_len = vl;
@@ -258,7 +277,8 @@ static int parse_descriptor(cbor_r *r, const uint8_t **id, size_t *id_len) {
 }
 
 static void copy_text(char *dst, size_t cap, const char *s, size_t len) {
-    if (len > cap - 1) len = cap - 1;
+    if (len > cap - 1)
+        len = cap - 1;
     memcpy(dst, s, len);
     dst[len] = 0;
 }
@@ -319,23 +339,29 @@ static uint8_t make_credential(cbor_r *r, uint8_t *out, size_t cap, size_t *out_
     size_t n;
     int st;
 
-    if (cbor_read_map(r, &n)) return ST_CBOR_UNEXPECTED_TYPE;
+    if (cbor_read_map(r, &n))
+        return ST_CBOR_UNEXPECTED_TYPE;
     for (size_t i = 0; i < n; i++) {
         int64_t key;
-        if (cbor_read_int(r, &key)) return ST_CBOR_UNEXPECTED_TYPE;
+        if (cbor_read_int(r, &key))
+            return ST_CBOR_UNEXPECTED_TYPE;
         switch (key) {
         case 0x01:
-            if (cbor_read_bytes(r, &cdh, &cdh_len)) return ST_CBOR_UNEXPECTED_TYPE;
+            if (cbor_read_bytes(r, &cdh, &cdh_len))
+                return ST_CBOR_UNEXPECTED_TYPE;
             break;
         case 0x02: { /* rp */
             size_t m;
-            if (cbor_read_map(r, &m)) return ST_CBOR_UNEXPECTED_TYPE;
+            if (cbor_read_map(r, &m))
+                return ST_CBOR_UNEXPECTED_TYPE;
             for (size_t j = 0; j < m; j++) {
                 const char *k;
                 size_t kl;
-                if (cbor_read_text(r, &k, &kl)) return ST_CBOR_UNEXPECTED_TYPE;
+                if (cbor_read_text(r, &k, &kl))
+                    return ST_CBOR_UNEXPECTED_TYPE;
                 if (cbor_text_eq(k, kl, "id")) {
-                    if (cbor_read_text(r, &rp_id, &rp_id_len)) return ST_CBOR_UNEXPECTED_TYPE;
+                    if (cbor_read_text(r, &rp_id, &rp_id_len))
+                        return ST_CBOR_UNEXPECTED_TYPE;
                 } else if (cbor_skip(r)) {
                     return ST_INVALID_CBOR;
                 }
@@ -345,13 +371,16 @@ static uint8_t make_credential(cbor_r *r, uint8_t *out, size_t cap, size_t *out_
         case 0x03: { /* user */
             size_t m;
             have_user = true;
-            if (cbor_read_map(r, &m)) return ST_CBOR_UNEXPECTED_TYPE;
+            if (cbor_read_map(r, &m))
+                return ST_CBOR_UNEXPECTED_TYPE;
             for (size_t j = 0; j < m; j++) {
                 const char *k;
                 size_t kl;
-                if (cbor_read_text(r, &k, &kl)) return ST_CBOR_UNEXPECTED_TYPE;
+                if (cbor_read_text(r, &k, &kl))
+                    return ST_CBOR_UNEXPECTED_TYPE;
                 if (cbor_text_eq(k, kl, "id")) {
-                    if (cbor_read_bytes(r, &user_id, &user_id_len)) return ST_CBOR_UNEXPECTED_TYPE;
+                    if (cbor_read_bytes(r, &user_id, &user_id_len))
+                        return ST_CBOR_UNEXPECTED_TYPE;
                 } else if (cbor_text_eq(k, kl, "name") && cbor_type(r) == CBOR_TEXT) {
                     cbor_read_text(r, &user_name, &user_name_len);
                 } else if (cbor_text_eq(k, kl, "displayName") && cbor_type(r) == CBOR_TEXT) {
@@ -365,46 +394,56 @@ static uint8_t make_credential(cbor_r *r, uint8_t *out, size_t cap, size_t *out_
         case 0x04: { /* pubKeyCredParams */
             size_t m;
             have_params = true;
-            if (cbor_read_array(r, &m)) return ST_CBOR_UNEXPECTED_TYPE;
+            if (cbor_read_array(r, &m))
+                return ST_CBOR_UNEXPECTED_TYPE;
             for (size_t j = 0; j < m; j++) {
                 size_t f;
                 int64_t alg = 0;
                 bool pk = false;
-                if (cbor_read_map(r, &f)) return ST_CBOR_UNEXPECTED_TYPE;
+                if (cbor_read_map(r, &f))
+                    return ST_CBOR_UNEXPECTED_TYPE;
                 for (size_t q = 0; q < f; q++) {
                     const char *k;
                     size_t kl;
-                    if (cbor_read_text(r, &k, &kl)) return ST_CBOR_UNEXPECTED_TYPE;
+                    if (cbor_read_text(r, &k, &kl))
+                        return ST_CBOR_UNEXPECTED_TYPE;
                     if (cbor_text_eq(k, kl, "alg")) {
-                        if (cbor_read_int(r, &alg)) return ST_CBOR_UNEXPECTED_TYPE;
+                        if (cbor_read_int(r, &alg))
+                            return ST_CBOR_UNEXPECTED_TYPE;
                     } else if (cbor_text_eq(k, kl, "type")) {
                         const char *t;
                         size_t tl;
-                        if (cbor_read_text(r, &t, &tl)) return ST_CBOR_UNEXPECTED_TYPE;
+                        if (cbor_read_text(r, &t, &tl))
+                            return ST_CBOR_UNEXPECTED_TYPE;
                         pk = cbor_text_eq(t, tl, "public-key");
                     } else if (cbor_skip(r)) {
                         return ST_INVALID_CBOR;
                     }
                 }
-                if (pk && alg == COSE_ES256) es256 = true;
+                if (pk && alg == COSE_ES256)
+                    es256 = true;
             }
             break;
         }
         case 0x05:
             exclude = *r;
             have_exclude = true;
-            if (cbor_type(r) != CBOR_ARRAY || cbor_skip(r)) return ST_CBOR_UNEXPECTED_TYPE;
+            if (cbor_type(r) != CBOR_ARRAY || cbor_skip(r))
+                return ST_CBOR_UNEXPECTED_TYPE;
             break;
         case 0x07:
             st = parse_options(r, &rk, &up, &uv);
-            if (st) return (uint8_t)st;
+            if (st)
+                return (uint8_t)st;
             break;
         case 0x08:
             have_pin_auth = true;
-            if (cbor_read_bytes(r, &pin_auth, &pin_auth_len)) return ST_CBOR_UNEXPECTED_TYPE;
+            if (cbor_read_bytes(r, &pin_auth, &pin_auth_len))
+                return ST_CBOR_UNEXPECTED_TYPE;
             break;
         default: /* extensions, pinUvAuthProtocol, ... */
-            if (cbor_skip(r)) return ST_INVALID_CBOR;
+            if (cbor_skip(r))
+                return ST_INVALID_CBOR;
         }
     }
     if (have_pin_auth) {
@@ -416,14 +455,20 @@ static uint8_t make_credential(cbor_r *r, uint8_t *out, size_t cap, size_t *out_
         }
         return ST_PIN_NOT_SET;
     }
-    if (!cdh || !rp_id || !have_user || !user_id || !have_params) return ST_MISSING_PARAMETER;
-    if (cdh_len != 32) return ST_INVALID_LENGTH;
-    if (user_id_len > MAX_USER_ID) return ST_INVALID_LENGTH;
-    if (!es256) return ST_UNSUPPORTED_ALGORITHM;
-    if (up == 0) return ST_INVALID_OPTION;
+    if (!cdh || !rp_id || !have_user || !user_id || !have_params)
+        return ST_MISSING_PARAMETER;
+    if (cdh_len != 32)
+        return ST_INVALID_LENGTH;
+    if (user_id_len > MAX_USER_ID)
+        return ST_INVALID_LENGTH;
+    if (!es256)
+        return ST_UNSUPPORTED_ALGORITHM;
+    if (up == 0)
+        return ST_INVALID_OPTION;
 
     uint8_t rp_hash[32];
-    if (tc_sha256((const uint8_t *)rp_id, rp_id_len, NULL, 0, rp_hash)) return ST_OTHER;
+    if (tc_sha256((const uint8_t *)rp_id, rp_id_len, NULL, 0, rp_hash))
+        return ST_OTHER;
 
     if (have_exclude) {
         size_t m;
@@ -432,7 +477,8 @@ static uint8_t make_credential(cbor_r *r, uint8_t *out, size_t cap, size_t *out_
             const uint8_t *id;
             size_t il;
             st = parse_descriptor(&exclude, &id, &il);
-            if (st) return (uint8_t)st;
+            if (st)
+                return (uint8_t)st;
             if (id && cred_valid(id, il, rp_hash)) {
                 LOG("makeCredential: excluded credential present");
                 st = wait_user();
@@ -448,30 +494,37 @@ static uint8_t make_credential(cbor_r *r, uint8_t *out, size_t cap, size_t *out_
         int free_slot = -1;
         for (int i = 0; i < MAX_RK; i++) {
             if (!rk_load(i, &rk_tmp)) {
-                if (free_slot < 0) free_slot = i;
+                if (free_slot < 0)
+                    free_slot = i;
                 continue;
             }
-            if (rk_tmp.serial > max_serial) max_serial = rk_tmp.serial;
+            if (rk_tmp.serial > max_serial)
+                max_serial = rk_tmp.serial;
             if (!memcmp(rk_tmp.rp_id_hash, rp_hash, 32) && rk_tmp.user_id_len == user_id_len &&
                 !memcmp(rk_tmp.user_id, user_id, user_id_len)) {
                 slot = i;
             }
         }
-        if (slot < 0) slot = free_slot;
-        if (slot < 0) return ST_KEY_STORE_FULL;
+        if (slot < 0)
+            slot = free_slot;
+        if (slot < 0)
+            return ST_KEY_STORE_FULL;
     }
 
     st = wait_user();
-    if (st) return (uint8_t)st;
+    if (st)
+        return (uint8_t)st;
 
     uint8_t cred[CRED_ID_LEN], tag[32];
     cred[0] = CRED_VER;
     cred[1] = rk == 1 ? CRED_FLAG_RK : 0;
-    if (tok_rng(NULL, cred + 2, 16) || cred_tag(cred, rp_hash, tag)) return ST_OTHER;
+    if (tok_rng(NULL, cred + 2, 16) || cred_tag(cred, rp_hash, tag))
+        return ST_OTHER;
     memcpy(cred + 18, tag, 16);
 
     uint8_t d[32];
-    if (cred_key(cred, rp_hash, d)) return ST_OTHER;
+    if (cred_key(cred, rp_hash, d))
+        return ST_OTHER;
 
     if (rk == 1) {
         memset(&rk_tmp, 0, sizeof(rk_tmp));
@@ -480,7 +533,8 @@ static uint8_t make_credential(cbor_r *r, uint8_t *out, size_t cap, size_t *out_
         memcpy(rk_tmp.cred_id, cred, CRED_ID_LEN);
         memcpy(rk_tmp.rp_id_hash, rp_hash, 32);
         memcpy(rk_tmp.user_id, user_id, user_id_len);
-        if (user_name) copy_text(rk_tmp.user_name, sizeof(rk_tmp.user_name), user_name, user_name_len);
+        if (user_name)
+            copy_text(rk_tmp.user_name, sizeof(rk_tmp.user_name), user_name, user_name_len);
         if (display_name) {
             copy_text(rk_tmp.display_name, sizeof(rk_tmp.display_name), display_name,
                       display_name_len);
@@ -517,7 +571,8 @@ static uint8_t make_credential(cbor_r *r, uint8_t *out, size_t cap, size_t *out_
     size_t sig_len = 0;
     int rc = sign_assertion(d, auth, a, cdh, sig, sizeof(sig), &sig_len);
     tc_wipe(d, sizeof(d));
-    if (rc) return ST_OTHER;
+    if (rc)
+        return ST_OTHER;
 
     cbor_w w;
     cbor_w_init(&w, out, cap);
@@ -532,7 +587,8 @@ static uint8_t make_credential(cbor_r *r, uint8_t *out, size_t cap, size_t *out_
     cbor_put_int(&w, COSE_ES256);
     cbor_put_text(&w, "sig");
     cbor_put_bytes(&w, sig, sig_len);
-    if (w.overflow) return ST_OTHER;
+    if (w.overflow)
+        return ST_OTHER;
     *out_len = cbor_w_len(&w);
     LOG("makeCredential ok (rk=%d)", rk == 1);
     return ST_OK;
@@ -541,9 +597,9 @@ static uint8_t make_credential(cbor_r *r, uint8_t *out, size_t cap, size_t *out_
 /* ---- authenticatorGetAssertion / GetNextAssertion ----------------------------- */
 
 static uint8_t build_assertion(const uint8_t cred[CRED_ID_LEN], const uint8_t rp_hash[32],
-                               uint8_t flags, const uint8_t cdh[32],
-                               const struct rk_entry *user, bool with_names, int count,
-                               uint8_t *out, size_t cap, size_t *out_len) {
+                               uint8_t flags, const uint8_t cdh[32], const struct rk_entry *user,
+                               bool with_names, int count, uint8_t *out, size_t cap,
+                               size_t *out_len) {
     uint8_t auth[37];
     memcpy(auth, rp_hash, 32);
     auth[32] = flags;
@@ -553,9 +609,11 @@ static uint8_t build_assertion(const uint8_t cred[CRED_ID_LEN], const uint8_t rp
     uint8_t sig[80];
     size_t sig_len = 0;
     int rc = cred_key(cred, rp_hash, d);
-    if (!rc) rc = sign_assertion(d, auth, sizeof(auth), cdh, sig, sizeof(sig), &sig_len);
+    if (!rc)
+        rc = sign_assertion(d, auth, sizeof(auth), cdh, sig, sizeof(sig), &sig_len);
     tc_wipe(d, sizeof(d));
-    if (rc) return ST_OTHER;
+    if (rc)
+        return ST_OTHER;
 
     cbor_w w;
     cbor_w_init(&w, out, cap);
@@ -590,7 +648,8 @@ static uint8_t build_assertion(const uint8_t cred[CRED_ID_LEN], const uint8_t rp
         cbor_put_uint(&w, 0x05);
         cbor_put_uint(&w, (uint64_t)count);
     }
-    if (w.overflow) return ST_OTHER;
+    if (w.overflow)
+        return ST_OTHER;
     *out_len = cbor_w_len(&w);
     return ST_OK;
 }
@@ -605,32 +664,40 @@ static uint8_t get_assertion(cbor_r *r, uint8_t *out, size_t cap, size_t *out_le
     size_t n;
     int st;
 
-    if (cbor_read_map(r, &n)) return ST_CBOR_UNEXPECTED_TYPE;
+    if (cbor_read_map(r, &n))
+        return ST_CBOR_UNEXPECTED_TYPE;
     for (size_t i = 0; i < n; i++) {
         int64_t key;
-        if (cbor_read_int(r, &key)) return ST_CBOR_UNEXPECTED_TYPE;
+        if (cbor_read_int(r, &key))
+            return ST_CBOR_UNEXPECTED_TYPE;
         switch (key) {
         case 0x01:
-            if (cbor_read_text(r, &rp_id, &rp_id_len)) return ST_CBOR_UNEXPECTED_TYPE;
+            if (cbor_read_text(r, &rp_id, &rp_id_len))
+                return ST_CBOR_UNEXPECTED_TYPE;
             break;
         case 0x02:
-            if (cbor_read_bytes(r, &cdh, &cdh_len)) return ST_CBOR_UNEXPECTED_TYPE;
+            if (cbor_read_bytes(r, &cdh, &cdh_len))
+                return ST_CBOR_UNEXPECTED_TYPE;
             break;
         case 0x03:
             allow = *r;
             have_allow = true;
-            if (cbor_type(r) != CBOR_ARRAY || cbor_skip(r)) return ST_CBOR_UNEXPECTED_TYPE;
+            if (cbor_type(r) != CBOR_ARRAY || cbor_skip(r))
+                return ST_CBOR_UNEXPECTED_TYPE;
             break;
         case 0x05:
             st = parse_options(r, &rk, &up, &uv);
-            if (st) return (uint8_t)st;
+            if (st)
+                return (uint8_t)st;
             break;
         case 0x06:
             have_pin_auth = true;
-            if (cbor_read_bytes(r, &pin_auth, &pin_auth_len)) return ST_CBOR_UNEXPECTED_TYPE;
+            if (cbor_read_bytes(r, &pin_auth, &pin_auth_len))
+                return ST_CBOR_UNEXPECTED_TYPE;
             break;
         default:
-            if (cbor_skip(r)) return ST_INVALID_CBOR;
+            if (cbor_skip(r))
+                return ST_INVALID_CBOR;
         }
     }
     if (have_pin_auth) {
@@ -640,12 +707,16 @@ static uint8_t get_assertion(cbor_r *r, uint8_t *out, size_t cap, size_t *out_le
         }
         return ST_PIN_NOT_SET;
     }
-    if (!rp_id || !cdh) return ST_MISSING_PARAMETER;
-    if (cdh_len != 32) return ST_INVALID_LENGTH;
-    if (rk != -1) return ST_INVALID_OPTION; /* "rk" is not valid here */
+    if (!rp_id || !cdh)
+        return ST_MISSING_PARAMETER;
+    if (cdh_len != 32)
+        return ST_INVALID_LENGTH;
+    if (rk != -1)
+        return ST_INVALID_OPTION; /* "rk" is not valid here */
 
     uint8_t rp_hash[32];
-    if (tc_sha256((const uint8_t *)rp_id, rp_id_len, NULL, 0, rp_hash)) return ST_OTHER;
+    if (tc_sha256((const uint8_t *)rp_id, rp_id_len, NULL, 0, rp_hash))
+        return ST_OTHER;
 
     const uint8_t *chosen = NULL;
     uint8_t chosen_buf[CRED_ID_LEN];
@@ -661,7 +732,8 @@ static uint8_t get_assertion(cbor_r *r, uint8_t *out, size_t cap, size_t *out_le
             const uint8_t *id;
             size_t il;
             st = parse_descriptor(&allow, &id, &il);
-            if (st) return (uint8_t)st;
+            if (st)
+                return (uint8_t)st;
             if (id && cred_valid(id, il, rp_hash)) {
                 memcpy(chosen_buf, id, CRED_ID_LEN);
                 chosen = chosen_buf;
@@ -683,7 +755,8 @@ static uint8_t get_assertion(cbor_r *r, uint8_t *out, size_t cap, size_t *out_le
         /* Discoverable credentials for this RP, newest first. */
         uint32_t serials[MAX_RK];
         for (int i = 0; i < MAX_RK; i++) {
-            if (!rk_load(i, &rk_tmp) || memcmp(rk_tmp.rp_id_hash, rp_hash, 32)) continue;
+            if (!rk_load(i, &rk_tmp) || memcmp(rk_tmp.rp_id_hash, rp_hash, 32))
+                continue;
             int k = count++;
             while (k > 0 && serials[k - 1] < rk_tmp.serial) {
                 serials[k] = serials[k - 1];
@@ -708,13 +781,14 @@ static uint8_t get_assertion(cbor_r *r, uint8_t *out, size_t cap, size_t *out_le
     uint8_t flags = 0;
     if (up != 0 || uv == 1) {
         st = wait_user();
-        if (st) return (uint8_t)st;
+        if (st)
+            return (uint8_t)st;
         flags = FLAG_UP | FLAG_UV;
     }
 
     st = build_assertion(chosen, rp_hash, flags, cdh, have_user_entry ? &user : NULL,
-                         !have_allow && (flags & FLAG_UV) && count > 1, have_allow ? 1 : count,
-                         out, cap, out_len);
+                         !have_allow && (flags & FLAG_UV) && count > 1, have_allow ? 1 : count, out,
+                         cap, out_len);
     if (st == ST_OK && !have_allow && count > 1) {
         next_state.active = true;
         next_state.started = tok_now_ms();
@@ -735,7 +809,8 @@ static uint8_t get_next_assertion(uint8_t *out, size_t cap, size_t *out_len) {
         return ST_NOT_ALLOWED;
     }
     struct rk_entry user;
-    if (!rk_load(next_state.idx[next_state.next], &user)) return ST_NOT_ALLOWED;
+    if (!rk_load(next_state.idx[next_state.next], &user))
+        return ST_NOT_ALLOWED;
     next_state.next++;
     next_state.started = tok_now_ms();
     return build_assertion(user.cred_id, next_state.rp_hash, next_state.flags, next_state.cdh,
@@ -745,9 +820,11 @@ static uint8_t get_next_assertion(uint8_t *out, size_t cap, size_t *out_len) {
 /* ---- authenticatorReset ------------------------------------------------------ */
 
 static uint8_t reset(void) {
-    if (tok_now_ms() > RESET_WINDOW_MS) return ST_NOT_ALLOWED;
+    if (tok_now_ms() > RESET_WINDOW_MS)
+        return ST_NOT_ALLOWED;
     uint8_t st = wait_user();
-    if (st) return st;
+    if (st)
+        return st;
     for (int i = 0; i < MAX_RK; i++) {
         char n[12];
         rk_name(i, n);

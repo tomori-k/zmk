@@ -62,7 +62,8 @@ static uint16_t crc16(const uint8_t *d, size_t n) {
         for (uint8_t bit = 1; bit; bit <<= 1) {
             bool in = (*d & bit) != 0, top = (crc >> 15) != 0;
             crc <<= 1;
-            if (in != top) crc ^= 0x8005;
+            if (in != top)
+                crc ^= 0x8005;
         }
         d++;
     }
@@ -100,33 +101,38 @@ static void go_to_sleep(void) {
 static int command(uint8_t op, uint8_t p1, uint16_t p2, const uint8_t *data, size_t dlen,
                    uint8_t *out, size_t out_len) {
     uint8_t pkt[1 + 7 + 64], r[64 + 3];
-    if (dlen > 64 || out_len > 64) return -1;
+    if (dlen > 64 || out_len > 64)
+        return -1;
     pkt[0] = WORD_COMMAND;
     pkt[1] = (uint8_t)(7 + dlen);
     pkt[2] = op;
     pkt[3] = p1;
     pkt[4] = (uint8_t)p2;
     pkt[5] = (uint8_t)(p2 >> 8);
-    if (dlen) memcpy(pkt + 6, data, dlen);
+    if (dlen)
+        memcpy(pkt + 6, data, dlen);
     uint16_t c = crc16(pkt + 1, 5 + dlen);
     pkt[6 + dlen] = (uint8_t)c;
     pkt[7 + dlen] = (uint8_t)(c >> 8);
     int rc = tok_se_write(pkt, 8 + dlen);
     tc_wipe(pkt, sizeof(pkt));
-    if (rc) return -2;
+    if (rc)
+        return -2;
 
     /* The chip does not acknowledge its address while it is busy. */
     size_t want = (out_len ? out_len : 1) + 3;
     for (uint32_t t = 0;; t += POLL_MS) {
         tok_sleep_ms(POLL_MS);
-        if (tok_se_read(r, want) == 0) break;
+        if (tok_se_read(r, want) == 0)
+            break;
         if (t >= EXEC_TIMEOUT_MS) {
             LOG("command 0x%02x: no answer", op);
             return -3;
         }
     }
     if (r[0] == 4 && crc_ok(r, 4)) { /* status answer */
-        if (r[1] == 0 && out_len == 0) return 0;
+        if (r[1] == 0 && out_len == 0)
+            return 0;
         LOG("command 0x%02x: status 0x%02x", op, r[1]);
         return -0x100 - r[1];
     }
@@ -143,7 +149,8 @@ static int read_config(uint8_t cfg[CFG_LEN]) {
     for (int b = 0; b < CFG_LEN / 32; b++) {
         int rc = command(OP_READ, ZONE_CONFIG | ZONE_READ_32, (uint16_t)(b << 3), NULL, 0,
                          cfg + 32 * b, 32);
-        if (rc) return rc;
+        if (rc)
+            return rc;
     }
     return 0;
 }
@@ -156,11 +163,13 @@ static void apply_plan(uint8_t cfg[CFG_LEN]) {
 }
 
 static enum atecc_state classify(const uint8_t cfg[CFG_LEN]) {
-    if (cfg[CFG_LOCK_CONFIG] == UNLOCKED) return ATECC_UNPROVISIONED;
+    if (cfg[CFG_LOCK_CONFIG] == UNLOCKED)
+        return ATECC_UNPROVISIONED;
     uint8_t want[CFG_LEN];
     memcpy(want, cfg, CFG_LEN);
     apply_plan(want);
-    if (memcmp(want, cfg, CFG_LEN) != 0) return ATECC_FOREIGN;
+    if (memcmp(want, cfg, CFG_LEN) != 0)
+        return ATECC_FOREIGN;
     return cfg[CFG_LOCK_VALUE] == UNLOCKED ? ATECC_HALF_LOCKED : ATECC_READY;
 }
 
@@ -205,18 +214,24 @@ static int write_word(const uint8_t *cfg, int off) {
 static int provision_awake(void) {
     uint8_t cfg[CFG_LEN], back[CFG_LEN];
     int rc = read_config(cfg);
-    if (rc) return rc;
+    if (rc)
+        return rc;
     enum atecc_state st = classify(cfg);
-    if (st == ATECC_READY) return 0;
-    if (st == ATECC_FOREIGN) return -10;
+    if (st == ATECC_READY)
+        return 0;
+    if (st == ATECC_FOREIGN)
+        return -10;
     if (st == ATECC_UNPROVISIONED) {
         apply_plan(cfg);
         for (int s = 0; s < ATECC_KEY_SLOTS && !rc; s += 2) {
             rc = write_word(cfg, CFG_SLOTCONFIG + 2 * s);
-            if (!rc) rc = write_word(cfg, CFG_KEYCONFIG + 2 * s);
+            if (!rc)
+                rc = write_word(cfg, CFG_KEYCONFIG + 2 * s);
         }
-        if (!rc) rc = read_config(back);
-        if (rc) return rc;
+        if (!rc)
+            rc = read_config(back);
+        if (rc)
+            return rc;
         if (memcmp(cfg, back, CFG_LEN) != 0) {
             LOG("configuration did not read back as written; nothing was locked");
             return -11;
@@ -224,24 +239,26 @@ static int provision_awake(void) {
         /* The chip compares this CRC with its own contents and refuses to
          * lock when they differ. */
         rc = command(OP_LOCK, LOCK_CONFIG_WITH_CRC, crc16(cfg, CFG_LEN), NULL, 0, NULL, 0);
-        if (rc) return rc;
+        if (rc)
+            return rc;
         LOG("configuration zone locked");
     }
     rc = command(OP_LOCK, LOCK_DATA_NO_CRC, 0, NULL, 0, NULL, 0);
-    if (!rc) LOG("data zone locked");
+    if (!rc)
+        LOG("data zone locked");
     return rc;
 }
 
 /* wake + body + sleep, under the bus lock */
-#define SESSION(body)                                                                     \
-    int rc;                                                                               \
-    tok_se_lock();                                                                        \
-    rc = wake();                                                                          \
-    if (!rc) {                                                                            \
-        rc = (body);                                                                      \
-        go_to_sleep();                                                                    \
-    }                                                                                     \
-    tok_se_unlock();                                                                      \
+#define SESSION(body)                                                                              \
+    int rc;                                                                                        \
+    tok_se_lock();                                                                                 \
+    rc = wake();                                                                                   \
+    if (!rc) {                                                                                     \
+        rc = (body);                                                                               \
+        go_to_sleep();                                                                             \
+    }                                                                                              \
+    tok_se_unlock();                                                                               \
     return rc
 
 int atecc_provision(void) { SESSION(provision_awake()); }

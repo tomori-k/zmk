@@ -35,12 +35,13 @@ enum pmw3610_init_step {
 //   Thus, k_sleep or delayed schedule can be used.
 static const int32_t async_init_delay[ASYNC_INIT_STEP_COUNT] = {
     [ASYNC_INIT_STEP_POWER_UP] = 10 + CONFIG_PMW3610_INIT_POWER_UP_EXTRA_DELAY_MS, // >10ms needed
-    [ASYNC_INIT_STEP_CLEAR_OB1] = 200, // 150 us required, test shows too short,
-                                       // also power-up reset is added in this step, thus using 50 ms
-    [ASYNC_INIT_STEP_CHECK_OB1] = 50,  // 10 ms required in spec,
-                                       // test shows too short,
-                                       // especially when integrated with display,
-                                       // > 50ms is needed
+    [ASYNC_INIT_STEP_CLEAR_OB1] =
+        200,                          // 150 us required, test shows too short,
+                                      // also power-up reset is added in this step, thus using 50 ms
+    [ASYNC_INIT_STEP_CHECK_OB1] = 50, // 10 ms required in spec,
+                                      // test shows too short,
+                                      // especially when integrated with display,
+                                      // > 50ms is needed
     [ASYNC_INIT_STEP_CONFIGURE] = 0,
 };
 
@@ -59,32 +60,44 @@ static int (*const async_init_fn[ASYNC_INIT_STEP_COUNT])(const struct device *de
 //////// Function definitions //////////
 
 static int pmw3610_read(const struct device *dev, uint8_t addr, uint8_t *value, uint8_t len) {
-	const struct pixart_config *cfg = dev->config;
-	const struct spi_buf tx_buf = { .buf = &addr, .len = sizeof(addr) };
-	const struct spi_buf_set tx = { .buffers = &tx_buf, .count = 1 };
-	struct spi_buf rx_buf[] = {
-		{ .buf = NULL, .len = sizeof(addr), },
-		{ .buf = value, .len = len, },
-	};
-	const struct spi_buf_set rx = { .buffers = rx_buf, .count = ARRAY_SIZE(rx_buf) };
-	return spi_transceive_dt(&cfg->spi, &tx, &rx);
+    const struct pixart_config *cfg = dev->config;
+    const struct spi_buf tx_buf = {.buf = &addr, .len = sizeof(addr)};
+    const struct spi_buf_set tx = {.buffers = &tx_buf, .count = 1};
+    struct spi_buf rx_buf[] = {
+        {
+            .buf = NULL,
+            .len = sizeof(addr),
+        },
+        {
+            .buf = value,
+            .len = len,
+        },
+    };
+    const struct spi_buf_set rx = {.buffers = rx_buf, .count = ARRAY_SIZE(rx_buf)};
+    return spi_transceive_dt(&cfg->spi, &tx, &rx);
 }
 
 static int pmw3610_read_reg(const struct device *dev, uint8_t addr, uint8_t *value) {
-	return pmw3610_read(dev, addr, value, 1);
+    return pmw3610_read(dev, addr, value, 1);
 }
 
 static int pmw3610_write_reg(const struct device *dev, uint8_t addr, uint8_t value) {
-	const struct pixart_config *cfg = dev->config;
-	uint8_t write_buf[] = {addr | SPI_WRITE_BIT, value};
-	const struct spi_buf tx_buf = { .buf = write_buf, .len = sizeof(write_buf), };
-	const struct spi_buf_set tx = { .buffers = &tx_buf, .count = 1, };
-	return spi_write_dt(&cfg->spi, &tx);
+    const struct pixart_config *cfg = dev->config;
+    uint8_t write_buf[] = {addr | SPI_WRITE_BIT, value};
+    const struct spi_buf tx_buf = {
+        .buf = write_buf,
+        .len = sizeof(write_buf),
+    };
+    const struct spi_buf_set tx = {
+        .buffers = &tx_buf,
+        .count = 1,
+    };
+    return spi_write_dt(&cfg->spi, &tx);
 }
 
 static int pmw3610_write(const struct device *dev, uint8_t reg, uint8_t val) {
-	pmw3610_write_reg(dev, PMW3610_REG_SPI_CLK_ON_REQ, PMW3610_SPI_CLOCK_CMD_ENABLE);
-	k_sleep(K_USEC(T_CLOCK_ON_DELAY_US));
+    pmw3610_write_reg(dev, PMW3610_REG_SPI_CLK_ON_REQ, PMW3610_SPI_CLOCK_CMD_ENABLE);
+    k_sleep(K_USEC(T_CLOCK_ON_DELAY_US));
 
     int err = pmw3610_write_reg(dev, reg, val);
     if (unlikely(err != 0)) {
@@ -116,8 +129,8 @@ static int pmw3610_set_cpi(const struct device *dev, uint32_t cpi) {
     uint8_t addr[] = {0x7F, PMW3610_REG_RES_STEP, 0x7F};
     uint8_t data[] = {0xFF, value, 0x00};
 
-	pmw3610_write_reg(dev, PMW3610_REG_SPI_CLK_ON_REQ, PMW3610_SPI_CLOCK_CMD_ENABLE);
-	k_sleep(K_USEC(T_CLOCK_ON_DELAY_US));
+    pmw3610_write_reg(dev, PMW3610_REG_SPI_CLK_ON_REQ, PMW3610_SPI_CLOCK_CMD_ENABLE);
+    k_sleep(K_USEC(T_CLOCK_ON_DELAY_US));
 
     /* Write data */
     int err;
@@ -139,7 +152,8 @@ static int pmw3610_set_cpi(const struct device *dev, uint32_t cpi) {
 }
 
 /* Set sampling rate in each mode (in ms) */
-static int pmw3610_set_sample_time(const struct device *dev, uint8_t reg_addr, uint32_t sample_time) {
+static int pmw3610_set_sample_time(const struct device *dev, uint8_t reg_addr,
+                                   uint32_t sample_time) {
     uint32_t maxtime = 2550;
     uint32_t mintime = 10;
     if ((sample_time > maxtime) || (sample_time < mintime)) {
@@ -173,7 +187,7 @@ static int pmw3610_set_downshift_time(const struct device *dev, uint8_t reg_addr
          *                      * 8 * pos-rate (fixed to 4ms)
          */
         maxtime = 8160; // 32 * 255;
-        mintime = 32; // hard-coded in pmw3610_async_init_configure
+        mintime = 32;   // hard-coded in pmw3610_async_init_configure
         break;
 
     case PMW3610_REG_REST1_DOWNSHIFT:
@@ -260,7 +274,7 @@ static int pmw3610_set_interrupt(const struct device *dev, const bool en) {
 }
 
 static int pmw3610_async_init_power_up(const struct device *dev) {
-	int ret = pmw3610_write_reg(dev, PMW3610_REG_POWER_UP_RESET, PMW3610_POWERUP_CMD_RESET);
+    int ret = pmw3610_write_reg(dev, PMW3610_REG_POWER_UP_RESET, PMW3610_POWERUP_CMD_RESET);
     if (ret < 0) {
         return ret;
     }
@@ -397,7 +411,7 @@ static int pmw3610_report_data(const struct device *dev) {
     int64_t now = k_uptime_get();
 #endif
 
-	int err = pmw3610_read(dev, PMW3610_REG_MOTION_BURST, buf, PMW3610_BURST_SIZE);
+    int err = pmw3610_read(dev, PMW3610_REG_MOTION_BURST, buf, PMW3610_BURST_SIZE);
     if (err) {
         return err;
     }
@@ -424,8 +438,8 @@ static int pmw3610_report_data(const struct device *dev) {
 #endif
 
 #ifdef CONFIG_PMW3610_SMART_ALGORITHM
-    int16_t shutter = ((int16_t)(buf[PMW3610_SHUTTER_H_POS] & 0x01) << 8)
-                    + buf[PMW3610_SHUTTER_L_POS];
+    int16_t shutter =
+        ((int16_t)(buf[PMW3610_SHUTTER_H_POS] & 0x01) << 8) + buf[PMW3610_SHUTTER_L_POS];
     if (data->sw_smart_flag && shutter < 45) {
         pmw3610_write(dev, 0x32, 0x00);
         data->sw_smart_flag = false;
@@ -532,10 +546,10 @@ static int pmw3610_init(const struct device *dev) {
     const struct pixart_config *config = dev->config;
     int err;
 
-	if (!spi_is_ready_dt(&config->spi)) {
-		LOG_ERR("%s is not ready", config->spi.bus->name);
-		return -ENODEV;
-	}
+    if (!spi_is_ready_dt(&config->spi)) {
+        LOG_ERR("%s is not ready", config->spi.bus->name);
+        return -ENODEV;
+    }
 
     // init device pointer
     data->dev = dev;
@@ -584,15 +598,18 @@ static int pmw3610_attr_set(const struct device *dev, enum sensor_channel chan,
         break;
 
     case PMW3610_ATTR_RUN_DOWNSHIFT_TIME:
-        err = pmw3610_set_downshift_time(dev, PMW3610_REG_RUN_DOWNSHIFT, PMW3610_SVALUE_TO_TIME(*val));
+        err = pmw3610_set_downshift_time(dev, PMW3610_REG_RUN_DOWNSHIFT,
+                                         PMW3610_SVALUE_TO_TIME(*val));
         break;
 
     case PMW3610_ATTR_REST1_DOWNSHIFT_TIME:
-        err = pmw3610_set_downshift_time(dev, PMW3610_REG_REST1_DOWNSHIFT, PMW3610_SVALUE_TO_TIME(*val));
+        err = pmw3610_set_downshift_time(dev, PMW3610_REG_REST1_DOWNSHIFT,
+                                         PMW3610_SVALUE_TO_TIME(*val));
         break;
 
     case PMW3610_ATTR_REST2_DOWNSHIFT_TIME:
-        err = pmw3610_set_downshift_time(dev, PMW3610_REG_REST2_DOWNSHIFT, PMW3610_SVALUE_TO_TIME(*val));
+        err = pmw3610_set_downshift_time(dev, PMW3610_REG_REST2_DOWNSHIFT,
+                                         PMW3610_SVALUE_TO_TIME(*val));
         break;
 
     case PMW3610_ATTR_REST1_SAMPLE_TIME:
@@ -634,13 +651,13 @@ static int pmw3610_pm_action(const struct device *dev, enum pm_device_action act
 
 #endif // IS_ENABLED(CONFIG_PM_DEVICE)
 
-#define PMW3610_SPI_MODE (SPI_OP_MODE_MASTER | SPI_WORD_SET(8) | SPI_MODE_CPOL | \
-                        SPI_MODE_CPHA | SPI_TRANSFER_MSB)
+#define PMW3610_SPI_MODE                                                                           \
+    (SPI_OP_MODE_MASTER | SPI_WORD_SET(8) | SPI_MODE_CPOL | SPI_MODE_CPHA | SPI_TRANSFER_MSB)
 
 #define PMW3610_DEFINE(n)                                                                          \
     static struct pixart_data data##n;                                                             \
     static const struct pixart_config config##n = {                                                \
-		.spi = SPI_DT_SPEC_INST_GET(n, PMW3610_SPI_MODE, 0),		                               \
+        .spi = SPI_DT_SPEC_INST_GET(n, PMW3610_SPI_MODE, 0),                                       \
         .irq_gpio = GPIO_DT_SPEC_INST_GET(n, irq_gpios),                                           \
         .cpi = DT_PROP(DT_DRV_INST(n), cpi),                                                       \
         .evt_type = DT_PROP(DT_DRV_INST(n), evt_type),                                             \
@@ -654,12 +671,10 @@ static int pmw3610_pm_action(const struct device *dev, enum pm_device_action act
 
 DT_INST_FOREACH_STATUS_OKAY(PMW3610_DEFINE)
 
-
 #define GET_PMW3610_DEV(node_id) DEVICE_DT_GET(node_id),
 
 static const struct device *pmw3610_devs[] = {
-    DT_FOREACH_STATUS_OKAY(tomori_k_pmw3610, GET_PMW3610_DEV)
-};
+    DT_FOREACH_STATUS_OKAY(tomori_k_pmw3610, GET_PMW3610_DEV)};
 
 static int on_activity_state(const zmk_event_t *eh) {
     struct zmk_activity_state_changed *state_ev = as_zmk_activity_state_changed(eh);

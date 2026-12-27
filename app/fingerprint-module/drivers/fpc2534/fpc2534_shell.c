@@ -47,7 +47,7 @@ static int cmd_delete(const struct shell *sh, size_t argc, char **argv) {
         return -EINVAL;
     }
     int err = strcmp(argv[1], "all") == 0 ? fpc2534_delete_all(dev)
-                                           : fpc2534_delete(dev, (uint16_t)atoi(argv[1]));
+                                          : fpc2534_delete(dev, (uint16_t)atoi(argv[1]));
     if (!err) {
         fpc2534_request_list(dev);
     }
@@ -86,8 +86,7 @@ static int cmd_stats(const struct shell *sh, size_t argc, char **argv) {
     return 0;
 }
 
-SHELL_STATIC_SUBCMD_SET_CREATE(fp_cmds,
-                               SHELL_CMD(status, NULL, "request status", cmd_status),
+SHELL_STATIC_SUBCMD_SET_CREATE(fp_cmds, SHELL_CMD(status, NULL, "request status", cmd_status),
                                SHELL_CMD(version, NULL, "request firmware version", cmd_version),
                                SHELL_CMD(list, NULL, "list templates", cmd_list),
                                SHELL_CMD(enroll, NULL, "enroll a new finger", cmd_enroll),

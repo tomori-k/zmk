@@ -33,44 +33,44 @@
 typedef uint16_t fpc_result_t;
 
 /* Results 0 - 10 is information */
-#define FPC_RESULT_OK                           0
-#define FPC_PENDING_OPERATION                   1
-#define FPC_RESULT_DATA_NOT_SET                 2
-#define FPC_RESULT_CMD_ID_NOT_SUPPORTED         3
+#define FPC_RESULT_OK 0
+#define FPC_PENDING_OPERATION 1
+#define FPC_RESULT_DATA_NOT_SET 2
+#define FPC_RESULT_CMD_ID_NOT_SUPPORTED 3
 
 /* Errors */
-#define FPC_RESULT_FAILURE                      11
-#define FPC_RESULT_INVALID_PARAM                12
-#define FPC_RESULT_WRONG_STATE                  13
-#define FPC_RESULT_OUT_OF_MEMORY                14
-#define FPC_RESULT_TIMEOUT                      15
-#define FPC_RESULT_NOT_SUPPORTED                16
+#define FPC_RESULT_FAILURE 11
+#define FPC_RESULT_INVALID_PARAM 12
+#define FPC_RESULT_WRONG_STATE 13
+#define FPC_RESULT_OUT_OF_MEMORY 14
+#define FPC_RESULT_TIMEOUT 15
+#define FPC_RESULT_NOT_SUPPORTED 16
 
 /* Template and Users ID Errors */
-#define FPC_RESULT_USER_ID_EXISTS               20
-#define FPC_RESULT_USER_ID_NOT_FOUND            21
-#define FPC_RESULT_STORAGE_IS_FULL              22
-#define FPC_RESULT_FLASH_ERROR                  23
-#define FPC_RESULT_IDENTIFY_LOCKOUT             24
-#define FPC_RESULT_STORAGE_IS_EMPTY             25
+#define FPC_RESULT_USER_ID_EXISTS 20
+#define FPC_RESULT_USER_ID_NOT_FOUND 21
+#define FPC_RESULT_STORAGE_IS_FULL 22
+#define FPC_RESULT_FLASH_ERROR 23
+#define FPC_RESULT_IDENTIFY_LOCKOUT 24
+#define FPC_RESULT_STORAGE_IS_EMPTY 25
 
 /* IO Errors */
-#define FPC_RESULT_IO_BUSY                      31
-#define FPC_RESULT_IO_RUNTIME_FAILURE           32
-#define FPC_RESULT_IO_BAD_DATA                  33
-#define FPC_RESULT_IO_NOT_SUPPORTED             34
-#define FPC_RESULT_IO_NO_DATA                   35
+#define FPC_RESULT_IO_BUSY 31
+#define FPC_RESULT_IO_RUNTIME_FAILURE 32
+#define FPC_RESULT_IO_BAD_DATA 33
+#define FPC_RESULT_IO_NOT_SUPPORTED 34
+#define FPC_RESULT_IO_NO_DATA 35
 
 /* Image Capture Errors */
-#define FPC_RESULT_COULD_NOT_ARM                40
-#define FPC_RESULT_CAPTURE_FAILED               41
-#define FPC_RESULT_BAD_IMAGE_QUALITY            42
-#define FPC_RESULT_NO_IMAGE                     43
+#define FPC_RESULT_COULD_NOT_ARM 40
+#define FPC_RESULT_CAPTURE_FAILED 41
+#define FPC_RESULT_BAD_IMAGE_QUALITY 42
+#define FPC_RESULT_NO_IMAGE 43
 
 /* Other Errors */
-#define FPC_RESULT_SENSOR_ERROR                 50
-#define FPC_RESULT_PROTOCOL_VERSION_ERROR       70
-#define FPC_STARTUP_FAILURE                     101
+#define FPC_RESULT_SENSOR_ERROR 50
+#define FPC_RESULT_PROTOCOL_VERSION_ERROR 70
+#define FPC_STARTUP_FAILURE 101
 
 /* -----------------------------------------------------------------------------
  Frame Defines and Structs
@@ -79,25 +79,24 @@ typedef uint16_t fpc_result_t;
 /**
  * @brief Frame Protocol Version
  */
-#define FPC_FRAME_PROTOCOL_VERSION              0x0004
+#define FPC_FRAME_PROTOCOL_VERSION 0x0004
 
 /**
  * @brief Frame Type
  */
-#define FPC_FRAME_TYPE_CMD_REQUEST              0x11
-#define FPC_FRAME_TYPE_CMD_RESPONSE             0x12
-#define FPC_FRAME_TYPE_CMD_EVENT                0x13
+#define FPC_FRAME_TYPE_CMD_REQUEST 0x11
+#define FPC_FRAME_TYPE_CMD_RESPONSE 0x12
+#define FPC_FRAME_TYPE_CMD_EVENT 0x13
 
 /**
  * @brief Frame Flags
  */
-#define FPC_FRAME_FLAG_SECURE                   0x0001
-#define FPC_FRAME_FLAG_SENDER_HOST              0x0010
-#define FPC_FRAME_FLAG_SENDER_FW_BL             0x0020
-#define FPC_FRAME_FLAG_SENDER_FW_APP            0x0040
+#define FPC_FRAME_FLAG_SECURE 0x0001
+#define FPC_FRAME_FLAG_SENDER_HOST 0x0010
+#define FPC_FRAME_FLAG_SENDER_FW_BL 0x0020
+#define FPC_FRAME_FLAG_SENDER_FW_APP 0x0040
 
-
-#define MAX_HOST_PACKET_SIZE_DEFAULT            (2*1024)
+#define MAX_HOST_PACKET_SIZE_DEFAULT (2 * 1024)
 
 /**
  * @brief Frame Header.
@@ -115,7 +114,6 @@ typedef struct {
     uint8_t payload[];
 } fpc_frame_hdr_t;
 
-
 /**
  * @brief Command Header.
  */
@@ -128,8 +126,8 @@ typedef struct {
     uint8_t payload[];
 } fpc_cmd_hdr_t;
 
-#define FPC_AES_GCM_IV_SIZE         12
-#define FPC_AES_GCM_TAG_SIZE        16
+#define FPC_AES_GCM_IV_SIZE 12
+#define FPC_AES_GCM_TAG_SIZE 16
 
 /**
  * @brief Frame Header Addon for secure Protocol.
@@ -150,54 +148,53 @@ typedef struct {
 /**
  * @brief Command IDs.
  */
-#define CMD_STATUS                              0x0040
-#define CMD_VERSION                             0x0041
-#define CMD_BIST                                0x0044
-#define CMD_CAPTURE                             0x0050
-#define CMD_ABORT                               0x0052
-#define CMD_IMAGE_DATA                          0x0053
-#define CMD_ENROLL                              0x0054
-#define CMD_IDENTIFY                            0x0055
-#define CMD_LIST_TEMPLATES                      0x0060
-#define CMD_DELETE_TEMPLATE                     0x0061
-#define CMD_GET_TEMPLATE_DATA                   0x0062
-#define CMD_PUT_TEMPLATE_DATA                   0x0063
-#define CMD_GET_SYSTEM_CONFIG                   0x006A
-#define CMD_SET_SYSTEM_CONFIG                   0x006B
-#define CMD_RESET                               0x0072
-#define CMD_SET_CRYPTO_KEY                      0x0083
-#define CMD_SET_DBG_LOG_LEVEL                   0x00B0
-#define CMD_FACTORY_RESET                       0x00FA
-#define CMD_DATA_GET                            0x0101
-#define CMD_DATA_PUT                            0x0102
-#define CMD_NAVIGATION                          0x0200
-#define CMD_NAVIGATION_PS                       0x0201
-#define CMD_GPIO_CONTROL                        0x0300
+#define CMD_STATUS 0x0040
+#define CMD_VERSION 0x0041
+#define CMD_BIST 0x0044
+#define CMD_CAPTURE 0x0050
+#define CMD_ABORT 0x0052
+#define CMD_IMAGE_DATA 0x0053
+#define CMD_ENROLL 0x0054
+#define CMD_IDENTIFY 0x0055
+#define CMD_LIST_TEMPLATES 0x0060
+#define CMD_DELETE_TEMPLATE 0x0061
+#define CMD_GET_TEMPLATE_DATA 0x0062
+#define CMD_PUT_TEMPLATE_DATA 0x0063
+#define CMD_GET_SYSTEM_CONFIG 0x006A
+#define CMD_SET_SYSTEM_CONFIG 0x006B
+#define CMD_RESET 0x0072
+#define CMD_SET_CRYPTO_KEY 0x0083
+#define CMD_SET_DBG_LOG_LEVEL 0x00B0
+#define CMD_FACTORY_RESET 0x00FA
+#define CMD_DATA_GET 0x0101
+#define CMD_DATA_PUT 0x0102
+#define CMD_NAVIGATION 0x0200
+#define CMD_NAVIGATION_PS 0x0201
+#define CMD_GPIO_CONTROL 0x0300
 
 /**
  * @brief Status Event.
-*/
-#define EVENT_NONE                              0
-#define EVENT_IDLE                              1
-#define EVENT_FINGER_DETECT                     3
-#define EVENT_FINGER_LOST                       4
-#define EVENT_IMAGE_READY                       5
-#define EVENT_CMD_FAILED                        6
+ */
+#define EVENT_NONE 0
+#define EVENT_IDLE 1
+#define EVENT_FINGER_DETECT 3
+#define EVENT_FINGER_LOST 4
+#define EVENT_IMAGE_READY 5
+#define EVENT_CMD_FAILED 6
 
 /**
  * @brief System States (Bitmap).
  */
-#define STATE_APP_FW_READY                      0x0001
-#define STATE_SECURE_INTERFACE                  0x0002
-#define STATE_CAPTURE                           0x0004
-#define STATE_IMAGE_AVAILABLE                   0x0010
-#define STATE_DATA_TRANSFER                     0x0040
-#define STATE_FINGER_DOWN                       0x0080
-#define STATE_SYS_ERROR                         0x0400
-#define STATE_ENROLL                            0x1000
-#define STATE_IDENTIFY                          0x2000
-#define STATE_NAVIGATION                        0x4000
-
+#define STATE_APP_FW_READY 0x0001
+#define STATE_SECURE_INTERFACE 0x0002
+#define STATE_CAPTURE 0x0004
+#define STATE_IMAGE_AVAILABLE 0x0010
+#define STATE_DATA_TRANSFER 0x0040
+#define STATE_FINGER_DOWN 0x0080
+#define STATE_SYS_ERROR 0x0400
+#define STATE_ENROLL 0x1000
+#define STATE_IDENTIFY 0x2000
+#define STATE_NAVIGATION 0x4000
 
 /* -----------------------------------------------------------------------------
  Command Payload Definitions - Core
@@ -218,7 +215,6 @@ typedef struct {
     /** N/A. */
     int16_t reserved;
 } fpc_cmd_status_response_t;
-
 
 /**
  * @brief Payload definition of the CMD_VERSION Response.
@@ -255,64 +251,63 @@ typedef struct {
     uint8_t key[];
 } fpc_cmd_set_crypto_key_request_t;
 
-
 /* -----------------------------------------------------------------------------
  Command Payload Definitions - Biometric
 ------------------------------------------------------------------------------*/
 
 /**
-* @brief Enrollment Feedback.
-*/
-#define ENROLL_FEEDBACK_DONE                    1
-#define ENROLL_FEEDBACK_PROGRESS                2
-#define ENROLL_FEEDBACK_REJECT_LOW_QUALITY      3
-#define ENROLL_FEEDBACK_REJECT_LOW_COVERAGE     4
-#define ENROLL_FEEDBACK_REJECT_LOW_MOBILITY     5
-#define ENROLL_FEEDBACK_REJECT_OTHER            6
-#define ENROLL_FEEDBACK_PROGRESS_IMMOBILE       7
+ * @brief Enrollment Feedback.
+ */
+#define ENROLL_FEEDBACK_DONE 1
+#define ENROLL_FEEDBACK_PROGRESS 2
+#define ENROLL_FEEDBACK_REJECT_LOW_QUALITY 3
+#define ENROLL_FEEDBACK_REJECT_LOW_COVERAGE 4
+#define ENROLL_FEEDBACK_REJECT_LOW_MOBILITY 5
+#define ENROLL_FEEDBACK_REJECT_OTHER 6
+#define ENROLL_FEEDBACK_PROGRESS_IMMOBILE 7
 
 /**
  * @brief Identify match results.
  */
-#define IDENTIFY_RESULT_MATCH                   0x61EC
-#define IDENTIFY_RESULT_NO_MATCH                0xBAAD
+#define IDENTIFY_RESULT_MATCH 0x61EC
+#define IDENTIFY_RESULT_NO_MATCH 0xBAAD
 
 /**
  * @brief Image request types.
  */
-#define CMD_IMAGE_REQUEST_TYPE_INFO_RAW         0
-#define CMD_IMAGE_REQUEST_TYPE_INFO_FMI         1
-#define CMD_IMAGE_REQUEST_TYPE_GET_RAW          2
-#define CMD_IMAGE_REQUEST_TYPE_GET_FMI          3
+#define CMD_IMAGE_REQUEST_TYPE_INFO_RAW 0
+#define CMD_IMAGE_REQUEST_TYPE_INFO_FMI 1
+#define CMD_IMAGE_REQUEST_TYPE_GET_RAW 2
+#define CMD_IMAGE_REQUEST_TYPE_GET_FMI 3
 
 /**
  * @brief Navigation events
  */
-#define CMD_NAV_EVENT_NONE                      0
-#define CMD_NAV_EVENT_UP                        1
-#define CMD_NAV_EVENT_DOWN                      2
-#define CMD_NAV_EVENT_RIGHT                     3
-#define CMD_NAV_EVENT_LEFT                      4
-#define CMD_NAV_EVENT_PRESS                     5
-#define CMD_NAV_EVENT_LONG_PRESS                6
+#define CMD_NAV_EVENT_NONE 0
+#define CMD_NAV_EVENT_UP 1
+#define CMD_NAV_EVENT_DOWN 2
+#define CMD_NAV_EVENT_RIGHT 3
+#define CMD_NAV_EVENT_LEFT 4
+#define CMD_NAV_EVENT_PRESS 5
+#define CMD_NAV_EVENT_LONG_PRESS 6
 
 /**
  * @brief Navigation configuration
  */
-#define CMD_NAV_CFG_ORIENTATION_0               0x00000000
-#define CMD_NAV_CFG_ORIENTATION_90              0x00000001
-#define CMD_NAV_CFG_ORIENTATION_180             0x00000002
-#define CMD_NAV_CFG_ORIENTATION_270             0x00000003
-#define CMD_NAV_CFG_ORIENTATION_MASK            0x00000003
-#define CMD_NAV_CFG_SKIP_FINGER_STABLE          0x00000004
-#define CMD_NAV_CFG_SEND_SAMPLE_DATA            0x00000008
+#define CMD_NAV_CFG_ORIENTATION_0 0x00000000
+#define CMD_NAV_CFG_ORIENTATION_90 0x00000001
+#define CMD_NAV_CFG_ORIENTATION_180 0x00000002
+#define CMD_NAV_CFG_ORIENTATION_270 0x00000003
+#define CMD_NAV_CFG_ORIENTATION_MASK 0x00000003
+#define CMD_NAV_CFG_SKIP_FINGER_STABLE 0x00000004
+#define CMD_NAV_CFG_SEND_SAMPLE_DATA 0x00000008
 
 /**
  * @brief Template ID NONE, option valid for:
  *
  * CMD_IDENTIFY Result (In No Match case)
  */
-#define ID_TYPE_NONE                            0x1012
+#define ID_TYPE_NONE 0x1012
 
 /**
  * @brief Template ID ALL, option valid for:
@@ -320,7 +315,7 @@ typedef struct {
  * CMD_IDENTIFY Request
  * CMD_DELETE_TEMPLATE Request
  */
-#define ID_TYPE_ALL                             0x2023
+#define ID_TYPE_ALL 0x2023
 
 /**
  * @brief Template ID SPECIFIED, option valid for:
@@ -329,14 +324,14 @@ typedef struct {
  * CMD_ENROLL Request
  * CMD_DELETE_TEMPLATE Request
  */
-#define ID_TYPE_SPECIFIED                       0x3034
+#define ID_TYPE_SPECIFIED 0x3034
 
 /**
  * @brief Template ID GENERATE NEW, option valid for:
  *
  * CMD_ENROLL Request
  */
-#define ID_TYPE_GENERATE_NEW                    0x4045
+#define ID_TYPE_GENERATE_NEW 0x4045
 
 /**
  * @brief Template ID specifier payload.
@@ -391,7 +386,7 @@ typedef struct {
  */
 typedef struct {
     /** Command header. */
-     fpc_cmd_hdr_t cmd;
+    fpc_cmd_hdr_t cmd;
     /** Template ID. */
     fpc_id_type_t tpl_id;
     /** Operation tag. The same tag will be returned in the response. */
@@ -403,7 +398,7 @@ typedef struct {
  */
 typedef struct {
     /** Command header. */
-     fpc_cmd_hdr_t cmd;
+    fpc_cmd_hdr_t cmd;
     /** Match result. One of IDENTIFY_RESULT_*. */
     uint16_t match;
     /** Template ID. */
@@ -429,7 +424,7 @@ typedef struct {
  */
 typedef struct {
     /** Command header. */
-     fpc_cmd_hdr_t cmd;
+    fpc_cmd_hdr_t cmd;
     /** Number of enrolled templates .*/
     uint16_t number_of_templates;
     /** List of enrolled template IDs. Length uint16_t * number_of_templates. */
@@ -448,7 +443,6 @@ typedef struct {
     uint16_t total_size;
 } fpc_cmd_template_data_request_t;
 
-
 /**
  * @brief Payload definition of the Template Data Response
  */
@@ -463,7 +457,6 @@ typedef struct {
     uint16_t total_size;
 } fpc_cmd_template_data_response_t;
 
-
 /**
  * @brief Payload definition of the Image request command
  */
@@ -475,7 +468,6 @@ typedef struct {
     /** Size of image. Valid for PUT, set to 0 for GET */
     uint16_t total_size;
 } fpc_cmd_image_request_t;
-
 
 /**
  * @brief Payload definition of the Image response command
@@ -495,7 +487,6 @@ typedef struct {
     uint16_t max_chunk_size;
 } fpc_cmd_image_response_t;
 
-
 /**
  * @brief Payload definition of the CMD_NAVIGATION Request.
  */
@@ -505,7 +496,6 @@ typedef struct {
     /* Navigation orientation. One of CMD_NAV_CFG_* */
     uint32_t config;
 } fpc_cmd_navigation_request_t;
-
 
 /**
  * @brief Payload definition of the CMD_NAVIGATION Event.
@@ -533,13 +523,11 @@ typedef struct {
     uint16_t gesture;
 } fpc_cmd_navigation_ps_status_event_t;
 
-
 typedef enum {
     FPC_CMD_DATA_TYPE_NONE,
     FPC_CMD_DATA_TYPE_RAM,
     FPC_CMD_DATA_TYPE_FILE
 } fpc_cmd_data_type_t;
-
 
 /**
  * @brief Payload for CMD_DATA_PUT request
@@ -555,7 +543,6 @@ typedef struct {
     uint8_t data[];
 } fpc_cmd_data_put_request_t;
 
-
 /**
  * @brief Payload for CMD_DATA_PUT response
  */
@@ -566,7 +553,6 @@ typedef struct {
     uint32_t total_received;
 } fpc_cmd_data_put_response_t;
 
-
 /**
  * @brief Payload for CMD_DATA_GET request
  */
@@ -576,7 +562,6 @@ typedef struct {
     /** Size of data chunk to receive. Must be <= max_chunk_size */
     uint32_t request_size;
 } fpc_cmd_data_get_request_t;
-
 
 /**
  * @brief Payload for CMD_DATA_GET response
@@ -592,45 +577,42 @@ typedef struct {
     uint8_t data[];
 } fpc_cmd_data_get_response_t;
 
-
-
 /* -----------------------------------------------------------------------------
  Command Payload Definitions - System Configuration
 ------------------------------------------------------------------------------*/
 
 /** Version of System Configuration Structure */
-#define CFG_VERSION                             2
+#define CFG_VERSION 2
 
 /**
  * @brief System Configuration Flags.
  */
 /** Send Status Event after system boot. */
-#define CFG_SYS_FLAG_STATUS_EVT_AT_BOOT         0x00000001
+#define CFG_SYS_FLAG_STATUS_EVT_AT_BOOT 0x00000001
 /**
  * Let system go into stop mode when using UART interface. This requires the
  * system to be woken via wake-up pin (CS) before sending any UART data to host.
  */
-#define CFG_SYS_FLAG_UART_IN_STOP_MODE          0x00000010
+#define CFG_SYS_FLAG_UART_IN_STOP_MODE 0x00000010
 /**
  * Set IRQ pin before SiP sends UART data. The delay between IRQ and start of
  * data is configurable via uart_delay_before_irq_ms
  */
-#define CFG_SYS_FLAG_UART_IRQ_BEFORE_TX         0x00000020
+#define CFG_SYS_FLAG_UART_IRQ_BEFORE_TX 0x00000020
 /**
  * By default, it is not allowed to do a factory reset (remove templates, AES keys
  * and configuration data). By setting this flag, it becomes an allowed operation.
  */
-#define CFG_SYS_FLAG_ALLOW_FACTORY_RESET        0x00000100
+#define CFG_SYS_FLAG_ALLOW_FACTORY_RESET 0x00000100
 
 /**
  * @brief UART baudrate definitions.
  */
-#define CFG_UART_BAUDRATE_9600                  1
-#define CFG_UART_BAUDRATE_19200                 2
-#define CFG_UART_BAUDRATE_57600                 3
-#define CFG_UART_BAUDRATE_115200                4
-#define CFG_UART_BAUDRATE_921600                5
-
+#define CFG_UART_BAUDRATE_9600 1
+#define CFG_UART_BAUDRATE_19200 2
+#define CFG_UART_BAUDRATE_57600 3
+#define CFG_UART_BAUDRATE_115200 4
+#define CFG_UART_BAUDRATE_921600 5
 
 /**
  * @brief System Configuration parameters.
@@ -665,8 +647,8 @@ typedef struct {
     uint16_t i2c_address;
 } fpc_system_config_t;
 
-#define FPC_SYS_CFG_TYPE_DEFAULT                0
-#define FPC_SYS_CFG_TYPE_CUSTOM                 1
+#define FPC_SYS_CFG_TYPE_DEFAULT 0
+#define FPC_SYS_CFG_TYPE_CUSTOM 1
 
 /**
  * @brief Payload definition of the CMD_GET_SYSTEM_CONFIG Request.
@@ -702,23 +684,22 @@ typedef struct {
     fpc_system_config_t cfg;
 } fpc_cmd_set_config_request_t;
 
-
 /* -----------------------------------------------------------------------------
  Command Payload Definitions - GPIO Pin Control
 ------------------------------------------------------------------------------*/
 
-#define GPIO_CONTROL_SUB_CMD_GET                0
-#define GPIO_CONTROL_SUB_CMD_SET                1
+#define GPIO_CONTROL_SUB_CMD_GET 0
+#define GPIO_CONTROL_SUB_CMD_SET 1
 
-#define GPIO_CONTROL_MODE_NOT_USED              0
-#define GPIO_CONTROL_MODE_OUTPUT_PP             1
-#define GPIO_CONTROL_MODE_OUTPUT_OD             2
-#define GPIO_CONTROL_MODE_INPUT_PULL_NONE       3
-#define GPIO_CONTROL_MODE_INPUT_PULL_UP         4
-#define GPIO_CONTROL_MODE_INPUT_PULL_DOWN       5
+#define GPIO_CONTROL_MODE_NOT_USED 0
+#define GPIO_CONTROL_MODE_OUTPUT_PP 1
+#define GPIO_CONTROL_MODE_OUTPUT_OD 2
+#define GPIO_CONTROL_MODE_INPUT_PULL_NONE 3
+#define GPIO_CONTROL_MODE_INPUT_PULL_UP 4
+#define GPIO_CONTROL_MODE_INPUT_PULL_DOWN 5
 
-#define GPIO_CONTROL_STATE_RESET                0
-#define GPIO_CONTROL_STATE_SET                  1
+#define GPIO_CONTROL_STATE_RESET 0
+#define GPIO_CONTROL_STATE_SET 1
 
 /**
  * @brief Payload definition of the CMD_GPIO_CONTROL Request.
@@ -747,7 +728,6 @@ typedef struct {
     /** Gpio state. One of GPIO_CONTROL_STATE... */
     uint8_t state;
 } fpc_cmd_pinctrl_gpio_response_t;
-
 
 /* -----------------------------------------------------------------------------
  Command Payload Definitions - BIST

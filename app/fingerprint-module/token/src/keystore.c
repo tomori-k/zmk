@@ -23,7 +23,8 @@ static const struct ks_backend *be;
 
 static int bind_se(const uint8_t serial[ATECC_SERIAL_LEN]) {
     int rc = tok_store_write(SE_RECORD, serial, ATECC_SERIAL_LEN);
-    if (rc) return rc;
+    if (rc)
+        return rc;
     ks_se_reset_cache();
     be = &ks_se_backend;
     return 0;
@@ -48,7 +49,8 @@ int ks_init(void) {
 
     bool flash_used = false;
     uint8_t m[32];
-    for (int s = 0; s < KS_SLOT_COUNT; s++) flash_used |= ks_flash_backend.has_key(s);
+    for (int s = 0; s < KS_SLOT_COUNT; s++)
+        flash_used |= ks_flash_backend.has_key(s);
     flash_used |= tok_store_read("ks/master", m, sizeof(m)) != 0;
     tc_wipe(m, sizeof(m));
 
@@ -69,33 +71,42 @@ int ks_se_provision(void) { return atecc_provision(); }
 
 static int wipe_flash_keys(void) {
     int rc = 0;
-    for (int s = 0; s < KS_SLOT_COUNT; s++) rc |= ks_flash_backend.erase(s);
+    for (int s = 0; s < KS_SLOT_COUNT; s++)
+        rc |= ks_flash_backend.erase(s);
     return rc | tok_store_delete("ks/master");
 }
 
 int ks_use_se(void) {
     uint8_t sn[ATECC_SERIAL_LEN];
-    if (atecc_probe(sn) != ATECC_READY) return KS_ERR_UNAVAILABLE;
-    if (be == &ks_se_backend) return 0;
+    if (atecc_probe(sn) != ATECC_READY)
+        return KS_ERR_UNAVAILABLE;
+    if (be == &ks_se_backend)
+        return 0;
     int rc = bind_se(sn);
-    if (!rc) rc = ks_se_backend.master_rotate();
-    if (!rc) rc = wipe_flash_keys();
+    if (!rc)
+        rc = ks_se_backend.master_rotate();
+    if (!rc)
+        rc = wipe_flash_keys();
     return rc;
 }
 
 int ks_use_flash(void) {
     int rc = wipe_flash_keys();
-    if (!rc) rc = tok_store_delete(SE_RECORD);
-    if (rc) return rc;
+    if (!rc)
+        rc = tok_store_delete(SE_RECORD);
+    if (rc)
+        return rc;
     ks_se_reset_cache();
     be = &ks_flash_backend;
     return 0;
 }
 
-#define NEED(slot)                                                                        \
-    do {                                                                                  \
-        if (!be) return KS_ERR_UNAVAILABLE;                                               \
-        if ((unsigned)(slot) >= KS_SLOT_COUNT) return -1;                                 \
+#define NEED(slot)                                                                                 \
+    do {                                                                                           \
+        if (!be)                                                                                   \
+            return KS_ERR_UNAVAILABLE;                                                             \
+        if ((unsigned)(slot) >= KS_SLOT_COUNT)                                                     \
+            return -1;                                                                             \
     } while (0)
 
 bool ks_has_key(enum ks_slot slot) {
@@ -117,7 +128,8 @@ int ks_sign_hash(enum ks_slot slot, const uint8_t hash[32], uint8_t *der, size_t
     uint8_t rs[64];
     NEED(slot);
     int rc = be->sign(slot, hash, rs);
-    if (rc) return rc;
+    if (rc)
+        return rc;
     *der_len = der_sig_from_raw(rs, der, cap);
     return *der_len ? 0 : -1;
 }
@@ -131,13 +143,15 @@ static int cert_sign(void *ctx, const uint8_t hash[32], uint8_t rs[64]) {
     return be->sign(*(const enum ks_slot *)ctx, hash, rs);
 }
 
-int ks_selfsign_cert(enum ks_slot slot, const char *subject_cn, uint8_t key_usage,
-                     uint8_t *der, size_t cap, size_t *der_len) {
+int ks_selfsign_cert(enum ks_slot slot, const char *subject_cn, uint8_t key_usage, uint8_t *der,
+                     size_t cap, size_t *der_len) {
     uint8_t pub[65], serial[16];
     NEED(slot);
     int rc = be->pubkey(slot, pub);
-    if (!rc) rc = tok_rng(NULL, serial, sizeof(serial));
-    if (rc) return rc;
+    if (!rc)
+        rc = tok_rng(NULL, serial, sizeof(serial));
+    if (rc)
+        return rc;
     serial[0] = (serial[0] & 0x7f) | 0x01;
     return cert_selfsign(subject_cn, pub, serial, key_usage, cert_sign, &slot, der, cap, der_len);
 }
