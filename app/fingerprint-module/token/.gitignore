@@ -1,0 +1,4 @@
+host/libmbed/
+host/vpcd_card
+host/fido_test
+host/tok-store/

@@ -1,0 +1,2 @@
+rsource "../../Kconfig"
+source "Kconfig.zephyr"

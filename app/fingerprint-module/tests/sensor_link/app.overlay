@@ -1,0 +1,16 @@
+/ {
+    sensor_uart: sensor_uart {
+        compatible = "zephyr,uart-emul";
+        status = "okay";
+        current-speed = <921600>;
+        rx-fifo-size = <512>;
+        tx-fifo-size = <512>;
+
+        fpc2534: fingerprint {
+            compatible = "fpc,fpc2534";
+            irq-gpios = <&gpio0 5 GPIO_ACTIVE_HIGH>;
+            reset-gpios = <&gpio0 3 GPIO_ACTIVE_LOW>;
+            wakeup-gpios = <&gpio0 15 GPIO_ACTIVE_LOW>;
+        };
+    };
+};

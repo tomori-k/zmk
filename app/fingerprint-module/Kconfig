@@ -1,0 +1,103 @@
+config FPC2534
+    bool "FPC2534 fingerprint sensor (UART)"
+    default y
+    depends on DT_HAS_FPC_FPC2534_ENABLED
+    select SERIAL
+    select UART_ASYNC_API
+    select RING_BUFFER
+    select GPIO
+    help
+      Driver for the Fingerprint Cards FPC2534 (AllKey Pro) over UART.
+      The UART receiver is only enabled after the sensor raises its IRQ line,
+      so the UART can stay off while idle.
+
+if FPC2534
+
+config FPC2534_INIT_PRIORITY
+    int "Init priority"
+    default 90
+
+config FPC2534_SHELL
+    bool "Shell commands (fp ...)"
+    default y if SHELL
+
+config FPC2534_IDENTIFY_LOOP
+    bool "Keep identify armed and run the match bindings on a match"
+    default y
+
+config FPC2534_REARM_DELAY_MS
+    int "Delay before re-arming identify after a result [ms]"
+    default 300
+
+config FPC2534_LOCKOUT_RETRY_MS
+    int "Delay before re-arming identify after a lockout [ms]"
+    default 16000
+
+module = FPC2534
+module-str = fpc2534
+source "subsys/logging/Kconfig.template.log_config"
+
+endif
+
+config ZMK_TOKEN
+    bool "PIV smart card (USB CCID) + FIDO2 (USB HID), gated by the FPC2534"
+    depends on ZMK_USB && FPC2534
+    select MBEDTLS
+    select MBEDTLS_PSA_CRYPTO_C
+    select PSA_WANT_ALG_SHA_1
+    select PSA_WANT_ALG_SHA_256
+    select PSA_WANT_ALG_HMAC
+    select PSA_WANT_KEY_TYPE_HMAC
+    select PSA_WANT_ALG_ECDH
+    select PSA_WANT_ALG_DETERMINISTIC_ECDSA
+    select PSA_WANT_ECC_SECP_R1_256
+    select PSA_WANT_KEY_TYPE_ECC_KEY_PAIR_GENERATE
+    select PSA_WANT_KEY_TYPE_ECC_KEY_PAIR_IMPORT
+    select PSA_WANT_KEY_TYPE_ECC_KEY_PAIR_EXPORT
+    select ENTROPY_GENERATOR
+    select HWINFO
+    select SETTINGS
+    help
+      Adds a CCID smart-card reader with a PIV card (macOS login) and a FIDO2
+      authenticator to the USB device. Keys live in an ATECC608 when a
+      microchip,atecc608-tok node exists and the chip is fitted and set up
+      ("tok se provision"); otherwise they are stored unencrypted in the
+      internal flash (settings). Needs CONFIG_USB_HID_DEVICE_COUNT=2,
+      CONFIG_HID_INTERRUPT_EP_MPS=64 and CONFIG_ENABLE_HID_INT_OUT_EP=y.
+
+if ZMK_TOKEN
+
+config ZMK_TOKEN_PIV_TYPE_PIN
+    bool "Type a PIN + Enter after a fingerprint match"
+    default y
+
+config ZMK_TOKEN_PIN_DIGITS
+    int "Digits in the typed PIN (one-time code)"
+    default 6
+    range 1 8
+    help
+      Random digits typed after each match; the card accepts only those
+      digits, within 10 s of the match. (macOS 26.2 does not submit an
+      empty PIN, so an empty code is not offered.)
+
+config ZMK_TOKEN_PIN_ENTER
+    bool "Press Enter after the PIN"
+    default y
+
+config ZMK_TOKEN_CCID_STACK_SIZE
+    int "Stack for the CCID / PIV thread"
+    default 8192
+
+config ZMK_TOKEN_FIDO_STACK_SIZE
+    int "Stack for the FIDO2 thread"
+    default 8192
+
+config ZMK_TOKEN_USB_INIT_PRIORITY
+    int "Init priority of the FIDO HID interface (before ZMK enables USB)"
+    default 94
+
+module = ZMK_TOKEN
+module-str = zmk_token
+source "subsys/logging/Kconfig.template.log_config"
+
+endif

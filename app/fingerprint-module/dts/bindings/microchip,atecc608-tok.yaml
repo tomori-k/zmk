@@ -1,0 +1,10 @@
+description: |
+  ATECC608 secure element used by the PIV/FIDO2 token (zmk-module/drivers/token).
+  The node may be present on boards where the chip is not fitted: the token
+  looks for it at every start and keeps its keys in flash when it is missing.
+  The bus must run at 100 kHz or less, because the wake-up pulse is a byte of
+  zeros on SDA.
+
+compatible: "microchip,atecc608-tok"
+
+include: i2c-device.yaml

@@ -67,6 +67,16 @@ config ZMK_INPUT_PROCESSOR_BEHAVIORS
     default y
     depends on DT_HAS_ZMK_INPUT_PROCESSOR_BEHAVIORS_ENABLED
 
+config ZMK_INPUT_PROCESSOR_ROTATE
+    bool "Rotation Input Processor"
+    default y
+    depends on DT_HAS_ZMK_INPUT_PROCESSOR_ROTATE_ENABLED
+
+config ZMK_INPUT_PROCESSOR_RATE_LIMIT
+    bool "Rate Limit Input Processor"
+    default y
+    depends on DT_HAS_ZMK_INPUT_PROCESSOR_RATE_LIMIT_ENABLED
+
 config ZMK_INPUT_SPLIT
     bool "Split input support"
     default y

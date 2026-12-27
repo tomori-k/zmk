@@ -1,0 +1,19 @@
+# Copyright (c) 2026 The ZMK Contributors
+# SPDX-License-Identifier: MIT
+
+description: |
+  Input processor that adds up movement and passes it on at most once in the given
+  number of milliseconds (the parameter). It keeps state, so use one instance per
+  device.
+
+compatible: "zmk,input-processor-rate-limit"
+
+include: ip_one_param.yaml
+
+properties:
+  type:
+    type: int
+    required: true
+  codes:
+    type: array
+    required: true
